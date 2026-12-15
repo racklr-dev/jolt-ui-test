@@ -1,3 +1,75 @@
-;; ui_test.adapters.tui
+;; TUI SurfaceAdapter: a process on a pty whose byte stream is fed through
+;; the screen model, so reads answer line/region/cell queries against the
+;; live char grid. Verbs: the input-side set plus :resize (real ioctl + grid
+;; reset).
 (ns ui_test.adapters.tui
-  "ui_test.adapters.tui")
+  (:require [ui_test.protocol :as p]
+            [ui_test.adapters.pty :as pty]
+            [ui_test.adapters.screen :as screen]
+            [jolt.pty :as pty-io]))
+
+(defrecord Tui [state]
+  p/SurfaceAdapter
+  (surface-id [this] :tui)
+  (capabilities [this]
+    {:verbs #{:type :press :send-input :send-eof :resize :spawn :screenshot}
+     :selectors #{:line :region :index :contains}
+     :state? false :capture :screen})
+  (start [this ctx]
+    (let [pair (pty-io/open-pty!)
+          [rows cols] (or (:size ctx) [24 80])
+          proc (pty-io/spawn-secondary! pair (:argv ctx))]
+      (pty-io/set-winsize! (:primary-fd pair) rows cols)
+      (let [scr (atom (screen/new-screen rows cols))
+            out (atom "")]
+        (future
+          (try (loop []
+                 (let [b (pty-io/read-fd (:primary-fd pair) 4096)]
+                   (when (pos? (alength b))
+                     (let [txt (String. b)]
+                       (swap! out str txt)
+                       (swap! scr screen/feed! txt)
+                       (recur)))))
+               (catch Throwable _ nil)))
+        (-> ctx
+            (assoc :pty pair :proc proc :out out :scr scr
+                   :size [rows cols])))))
+  (stop [this ctx]
+    (when-let [pr (:proc ctx)]
+      (try (.destroy pr) (catch Throwable _ nil)))
+    (when-let [pair (:pty ctx)]
+      (try (pty-io/close-pty! pair) (catch Throwable _ nil)))
+    ctx)
+  (perform [this ctx op]
+    (let [fd (:primary-fd (:pty ctx))]
+      (case (:verb op)
+        :type (pty-io/write-fd fd (.getBytes ^String (:text op) "UTF-8"))
+        :send-input (pty-io/write-fd fd (.getBytes ^String (:text op) "UTF-8"))
+        :press (pty-io/write-fd fd (.getBytes ^String (pty/key->bytes (:key op)) "UTF-8"))
+        :send-eof (pty-io/write-fd fd (.getBytes "\u0004" "UTF-8"))
+        :resize (do (pty-io/set-winsize! fd (:h op) (:w op))
+                    (swap! (:scr ctx) screen/new-screen (:h op) (:w op))
+                    (swap! (:state ctx) assoc :size [(:w op) (:h op)]))
+        :spawn (when-let [pr (:proc ctx)]
+                 (swap! (:state ctx) assoc :pid (.pid pr)))
+        :screenshot (swap! (:state ctx) assoc :shot (vec (screen/snapshot @(:scr ctx))))
+        (throw (ex-info (str "tui: unknown verb " (:verb op)) {:verb (:verb op)})))
+      {:ok true}))
+  (read [this ctx query]
+    (let [scr @(:scr ctx)]
+      (case (:what query)
+        :screen-line (screen/line scr (:line query))
+        :region-text (let [[x y w h] (:region query)]
+                       (screen/region-text scr x y w h))
+        :cell (screen/cell scr (:row query) (:col query))
+        :stdout-contains (boolean (re-find (re-pattern (:value query)) @(:out ctx)))
+        :exit-code (when-let [pr (:proc ctx)]
+                     (try (let [st (.exitValue pr)] (if (neg? st) nil st))
+                          (catch Throwable _ nil)))
+        :size (:size ctx)
+        nil))))
+
+(defn new-tui
+  "Fresh tui adapter (state atom for :resize/:spawn bookkeeping)."
+  []
+  (Tui. (atom {})))

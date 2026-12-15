@@ -1,0 +1,18 @@
+;; TUI adapter conformance: screen lines, region text, cell char.
+(ns unit.tui-test)
+(require (quote ui_test.adapters.tui) (quote ui_test.protocol))
+(defn tr [x] (.replaceAll x "\\s+$" ""))
+(defn check [label expected got]
+  (when (not= expected got)
+    (println "FAIL" label "expected" expected "got" got)
+    (System/exit 1))
+  (println "PASS" label))
+(def a (ui_test.adapters.tui/new-tui))
+(check "caps valid" true (ui_test.protocol/valid-capabilities? (ui_test.protocol/capabilities a)))
+(def ctx (ui_test.protocol/start a {:argv ["sh" "-c" "printf 'abc\\ndef\\n'"] :size [4 10]}))
+(Thread/sleep 500)
+(check "line0" "abc" (tr (ui_test.protocol/read a ctx {:what :screen-line :line 0})))
+(check "line1" "def" (tr (ui_test.protocol/read a ctx {:what :screen-line :line 1})))
+(check "region" "de" (ui_test.protocol/read a ctx {:what :region-text :region [0 1 2 1]}))
+(check "cell" \a (ui_test.protocol/read a ctx {:what :cell :row 0 :col 0}))
+(ui_test.protocol/stop a ctx)
