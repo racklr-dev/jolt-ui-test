@@ -8,4 +8,4 @@
          :git/sha "3fd4035693da0547d44780f719c998671e44a7bf"}
         racklr-dev/glimmer-tui
         {:git/url "https://github.com/racklr-dev/glimmer-tui"
-         :git/sha "5d758c622af732c894c3065fc4065becb60a4ba2"}}}
+         :git/sha "c86b3ca92d918034b1ea157c1c2516247575b977"}}}
