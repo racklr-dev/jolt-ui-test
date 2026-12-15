@@ -1,0 +1,25 @@
+(require (quote ui_test.adapters.fake) (quote ui_test.protocol))
+(defn check [label expected got]
+  (when (not= expected got)
+    (println "FAIL" label "expected" expected "got" got)
+    (System/exit 1))
+  (println "PASS" label))
+(def f (ui_test.adapters.fake/new-fake))
+(check "surface-id" :fake (ui_test.protocol/surface-id f))
+(check "caps valid" true (ui_test.protocol/valid-capabilities? (ui_test.protocol/capabilities f)))
+(ui_test.protocol/start f {:elements [{:role :button :name "Save" :test-id "save"}
+                                      {:role :button :name "Save"}
+                                      {:role :textbox :name "Field" :text ""}]
+                           :screen ["hello world" ""]})
+(ui_test.protocol/perform f {} {:verb :click :target {:test-id "save"}})
+(ui_test.protocol/perform f {} {:verb :fill :target {:role :textbox :name "Field"} :value "hi"})
+(ui_test.protocol/perform f {} {:verb :type :text "abc"})
+(ui_test.protocol/perform f {} {:verb :send-eof})
+(check "clicked" [{:role :button :name "Save" :test-id "save"}] (:clicked @(:state f)))
+(check "fill value" "hi" (:value (nth (:elements @(:state f)) 2)))
+(check "read attr" "Save" (ui_test.protocol/read f {} {:what :attr :attr :name :target {:name "Save"}}))
+(check "read count" 2 (ui_test.protocol/read f {} {:what :count :target {:role :button :name "Save"}}))
+(check "screen-line" "hello world" (ui_test.protocol/read f {} {:what :screen-line :line 0}))
+(check "region-text" "hello" (ui_test.protocol/read f {} {:what :region-text :region [0 0 5 1]}))
+(check "stdout-contains" true (ui_test.protocol/read f {} {:what :stdout-contains :value "abc"}))
+(check "exit-code" 0 (ui_test.protocol/read f {} {:what :exit-code}))
