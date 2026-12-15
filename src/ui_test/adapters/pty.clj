@@ -1,3 +1,3 @@
 ;; ui_test.adapters.pty
-(ns ui_test/adapters/pty.clj
+(ns ui_test.adapters.pty
   "ui_test.adapters.pty")

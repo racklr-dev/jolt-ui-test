@@ -1,3 +1,3 @@
 ;; ui_test.adapters.screen
-(ns ui_test/adapters/screen.clj
+(ns ui_test.adapters.screen
   "ui_test.adapters.screen")

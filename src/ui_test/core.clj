@@ -1,3 +1,3 @@
 ;; ui_test.core
-(ns ui_test/core.clj
+(ns ui_test.core
   "ui_test.core")
