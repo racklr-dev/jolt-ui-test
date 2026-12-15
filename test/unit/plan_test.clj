@@ -1,3 +1,4 @@
+(ns unit.plan-test)
 (require (quote ui_test.plan))
 (defn- norm [x] (if (coll? x) (vec x) x))
 (defn check [label expected got]

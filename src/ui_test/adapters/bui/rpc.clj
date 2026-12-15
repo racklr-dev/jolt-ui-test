@@ -2,6 +2,7 @@
 ;; Requests {:id n :verb ... :args {...}} go out as one line; the driver
 ;; answers with {:id n :result ...} or {:id n :error "..."} on its stdout.
 (ns ui_test.adapters.bui.rpc
+  "BUI RPC client: line-delimited EDN over a child process's stdio; start/call/close."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io])
   (:import [java.io BufferedReader PrintWriter]

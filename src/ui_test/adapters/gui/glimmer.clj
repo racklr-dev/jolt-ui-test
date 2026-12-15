@@ -3,6 +3,7 @@
 ;; read by selector. The tree comes from ctx :root (a widget atom) or :tree
 ;; (a thunk), so tests can drive a headless tree without a window system.
 (ns ui_test.adapters.gui.glimmer
+  "Glimmer GUI adapter: widget-tree traversal, click/fill and text/value/count reads."
   (:require [ui_test.protocol :as p]))
 
 (defn- kids [w] (:children @w))

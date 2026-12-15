@@ -3,6 +3,7 @@
 ;; answer independently. Verbs are the input-side set; reads answer from the
 ;; accumulated stdout, the stderr file, and the exit code.
 (ns ui_test.adapters.cui
+  "CUI adapter: a plain process on a pty with ANSI stripping for stdout reads."
   (:require [ui_test.protocol :as p]
             [ui_test.ansi :as ansi]
             [ui_test.adapters.pty :as pty]

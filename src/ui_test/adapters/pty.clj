@@ -3,6 +3,7 @@
 ;; :screenshot); reads answer from the accumulated stdout and exit code. The
 ;; screen-tier parser (T2.1) will upgrade :screenshot/:screen-line later.
 (ns ui_test.adapters.pty
+  "jolt-pty wrapper: spawn/write/read/resize/wait-exit/kill behind one namespace."
   (:require [ui_test.protocol :as p]
             [ui_test.ansi :as ansi]
             [jolt.pty :as pty]))

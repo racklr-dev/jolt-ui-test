@@ -3,6 +3,7 @@
 ;; live char grid. Verbs: the input-side set plus :resize (real ioctl + grid
 ;; reset).
 (ns ui_test.adapters.tui
+  "TUI adapter: a process on a pty whose byte stream feeds the screen model for line/region/cell reads."
   (:require [ui_test.protocol :as p]
             [ui_test.adapters.pty :as pty]
             [ui_test.adapters.screen :as screen]

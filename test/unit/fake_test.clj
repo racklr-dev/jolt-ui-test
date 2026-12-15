@@ -1,3 +1,4 @@
+(ns unit.fake-test)
 (require (quote ui_test.adapters.fake) (quote ui_test.protocol))
 (defn check [label expected got]
   (when (not= expected got)

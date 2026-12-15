@@ -1,3 +1,4 @@
+(ns unit.selector-test)
 (require (quote ui_test.selector))
 (defn check [label expected got]
   (when (not= expected got)

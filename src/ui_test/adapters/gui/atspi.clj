@@ -3,6 +3,7 @@
 ;; the bus comes from the session DBus (AT_SPI_BUS or the X11 root window
 ;; property), so headless runs need a session bus (see T3.4 recipes).
 (ns ui_test.adapters.gui.atspi
+  "AT-SPI GUI adapter: FFI bindings for init, tree walk and action dispatch."
   (:require [jolt.ffi :as ffi]))
 
 (ffi/load-system-library "atspi")

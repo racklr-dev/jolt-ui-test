@@ -3,6 +3,7 @@
 ;; :object-name, then :name, then :role-name (:tag). The adapter drives the
 ;; tree through the AT-SPI bindings in atspi.clj.
 (ns ui_test.adapters.gui.qt
+  "Qt GUI adapter: object-name priority strategy over the Qt widget tree."
   (:require [ui_test.protocol :as p]
             [ui_test.adapters.gui.atspi :as a]))
 

@@ -3,6 +3,7 @@
 ;; runs it through runner/run-manifest with the fake adapter unless
 ;; --adapter names a real one, and renders via report/render.
 (ns ui_test.cli
+  "CLI: jolt -m ui_test.cli run|list. Parses flags, loads a manifest, runs it and renders a report."
   (:require [ui_test.spec :as spec]
             [ui_test.runner :as runner]
             [ui_test.report :as report]

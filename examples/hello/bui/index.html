@@ -1,0 +1,17 @@
+<!doctype html>
+<title>hello bui</title>
+<body>
+  <p data-test-id="hello">Hello, glimmer!</p>
+  <p data-test-id="count">Count: 0</p>
+  <button data-test-id="inc">+ 1</button>
+  <button data-test-id="dec">- 1</button>
+  <button data-test-id="reset">reset</button>
+  <script>
+    let n = 0;
+    const out = document.querySelector('[data-test-id=count]');
+    const set = v => { n = v; out.textContent = 'Count: ' + n; };
+    document.querySelector('[data-test-id=inc]').onclick = () => set(n + 1);
+    document.querySelector('[data-test-id=dec]').onclick = () => set(n - 1);
+    document.querySelector('[data-test-id=reset]').onclick = () => set(0);
+  </script>
+</body>

@@ -2,7 +2,11 @@
 ;; parser. Supports the subset TUIs actually use: CR/LF/BS, CSI cursor
 ;; movement (A-D, G, H/f), ED (J) and EL (K), and printable chars with
 ;; auto-wrap. SGR and friends are consumed and ignored (no colors in v1).
-(ns ui_test.adapters.screen)
+(ns ui_test.adapters.screen
+  "Terminal screen model: a char grid plus cursor, fed by an ANSI-aware parser.
+Supports the subset TUIs use: CR/LF/BS, CSI cursor movement (A-D, G, H/f), ED
+(J) and EL (K), and printable chars with auto-wrap. SGR is consumed and
+ignored (no colors in v1).")
 
 (defn new-screen
   "Fresh rows x cols screen of spaces, cursor at 0,0."
