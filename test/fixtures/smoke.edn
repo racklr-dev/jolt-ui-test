@@ -1,0 +1,4 @@
+{:cases [{:name "fake-smoke" :surface :fake
+          :steps [{:do :spawn :argv ["true"]}
+                  {:do :send-eof}
+                  {:expect :exit-code :value 0}]}]}

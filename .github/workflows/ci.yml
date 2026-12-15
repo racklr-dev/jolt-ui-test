@@ -1,0 +1,36 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+      - name: unit suite
+        run: jolt run test/unit/run_all.clj
+      - name: fake smoke
+        run: jolt -m ui_test.cli run --manifest test/fixtures/smoke.edn
+
+  live-tui:
+    runs-on: [self-hosted, linux, tui]
+    steps:
+      - uses: actions/checkout@v4
+      - run: jolt run -m live.tui
+      - run: jolt run -m live.tui_state
+
+  live-gui:
+    runs-on: [self-hosted, linux, gui]
+    steps:
+      - uses: actions/checkout@v4
+      - run: jolt run -m live.gui_glimmer
+      - run: jolt run -m live.gui_atspi
+
+  live-bui:
+    runs-on: [self-hosted, linux, bui]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: jolt run -m live.bui
