@@ -32,6 +32,9 @@ function parse(s) {
 
 function selOf(t) {
   if (!t) return null;
+  if (t[":test-id"]) return `[data-test-id="${t[":test-id"]}"]`;
+  if (t[":css"]) return t[":css"];
+  if (t[":role"]) return `[role="${t[":role"]}"]`;
   switch (t[":sel"]) {
     case ":css": return t[":value"];
     case ":test-id": return `[data-test-id="${t[":value"]}"]`;
@@ -60,6 +63,12 @@ function selOf(t) {
         case ":type": await page.type(selOf(tgt), msg[":args"][":text"]); break;
         case ":press": await page.keyboard.press(msg[":args"][":key"]); break;
         case ":screenshot": r = (await page.screenshot()).toString("base64"); break;
+        case ":title": r = await page.title(); break;
+        case ":text": r = await page.textContent(selOf(tgt)); break;
+        case ":count": r = await page.locator(selOf(tgt)).count(); break;
+        case ":value": r = await page.inputValue(selOf(tgt)); break;
+        case ":visible": r = await page.isVisible(selOf(tgt)); break;
+        case ":attr": r = await page.getAttribute(selOf(tgt), msg[":args"][":name"]); break;
         default: throw new Error("unknown verb " + msg[":verb"]);
       }
       process.stdout.write("{:id " + msg[":id"] + " :result " + (typeof r === "string" ? JSON.stringify(r) : r) + "}\n");
