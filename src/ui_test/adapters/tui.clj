@@ -14,7 +14,7 @@
   (capabilities [this]
     {:verbs #{:type :press :send-input :send-eof :resize :spawn :screenshot}
      :selectors #{:line :region :index :contains}
-     :state? false :capture :screen})
+     :state? true :capture :screen})
   (start [this ctx]
     (let [pair (pty-io/open-pty!)
           [rows cols] (or (:size ctx) [24 80])
@@ -63,11 +63,21 @@
                        (screen/region-text scr x y w h))
         :cell (screen/cell scr (:row query) (:col query))
         :stdout-contains (boolean (re-find (re-pattern (:value query)) @(:out ctx)))
+        :state (get-in @(or (:state-atom ctx) (:state ctx)) (:path query))
         :exit-code (when-let [pr (:proc ctx)]
                      (try (let [st (.exitValue pr)] (if (neg? st) nil st))
                           (catch Throwable _ nil)))
         :size (:size ctx)
-        nil))))
+        nil)))
+  p/StateProvider
+  (read-state [this ctx path]
+    (get-in @(or (:state-atom ctx) (:state ctx)) path))
+  (watch-state [this ctx path]
+    (let [at (or (:state-atom ctx) (:state ctx))
+          a (atom (get-in @at path))]
+      (add-watch at :ui-test-watch
+                 (fn [_ _ _ _] (reset! a (get-in @at path))))
+      a)))
 
 (defn new-tui
   "Fresh tui adapter (state atom for :resize/:spawn bookkeeping)."

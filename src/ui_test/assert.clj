@@ -34,3 +34,16 @@
       (:stdout-contains :stderr-contains)
       (when (not actual) (fail step expected actual))
       (when (not= expected actual) (fail step expected actual)))))
+
+(defn expect-state
+  "Assert the live app state at path equals expected — the state tier,
+no rendering involved. Works with any adapter whose StateProvider or
+:state read answers; path is a vector of keywords."
+  [adapter ctx path expected]
+  (let [actual (p/read adapter ctx {:what :state :path path})]
+    (when (not= expected actual)
+      (throw (ex-info (str "expect-state failed at " (pr-str path)
+                           ": expected " (pr-str expected)
+                           " got " (pr-str actual))
+                      {:expect :state :path path :expected expected
+                       :actual actual})))))
