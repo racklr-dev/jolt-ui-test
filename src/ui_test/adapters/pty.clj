@@ -4,6 +4,7 @@
 ;; screen-tier parser (T2.1) will upgrade :screenshot/:screen-line later.
 (ns ui_test.adapters.pty
   (:require [ui_test.protocol :as p]
+            [ui_test.ansi :as ansi]
             [jolt.pty :as pty]))
 
 (def key-bytes
@@ -62,8 +63,9 @@
       {:ok true}))
   (read [this ctx query]
     (case (:what query)
-      :stdout-contains (boolean (re-find (re-pattern (:value query)) @(:out ctx)))
-      :stdout @(:out ctx)
+      :stdout-contains (boolean (re-find (re-pattern (:value query))
+                                                 (if (:raw-stdout ctx) @(:out ctx) (ansi/strip-ansi @(:out ctx)))))
+      :stdout (if (:raw-stdout ctx) @(:out ctx) (ansi/strip-ansi @(:out ctx)))
       :exit-code (when-let [pr (:proc ctx)]
                    (try (let [st (.exitValue pr)] (if (neg? st) nil st))
                         (catch Throwable _ nil)))

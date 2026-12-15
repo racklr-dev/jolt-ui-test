@@ -1,0 +1,17 @@
+;; T1.3 golden: colored output is stripped by default, raw when asked.
+(ns unit.ansi-test)
+(require (quote ui_test.adapters.cui) (quote ui_test.protocol) (quote ui_test.ansi))
+(defn check [label expected got]
+  (when (not= expected got)
+    (println "FAIL" label "expected" expected "got" got)
+    (System/exit 1))
+  (println "PASS" label))
+(check "strip" "red" (ui_test.ansi/strip-ansi "\u001b[31mred\u001b[0m"))
+(def a (ui_test.adapters.cui/new-cui))
+(def ctx (ui_test.protocol/start a {:argv ["sh" "-c" "printf '\\u001b[31mred\\u001b[0m\\n'"]}))
+(Thread/sleep 500)
+(check "stripped contains" true (ui_test.protocol/read a ctx {:what :stdout-contains :value "red"}))
+(check "no esc in stdout" false (boolean (re-find #"\u001b" (ui_test.protocol/read a ctx {:what :stdout}))))
+(def rctx (assoc ctx :raw-stdout true))
+(check "raw has esc" true (boolean (re-find #"\u001b" (ui_test.protocol/read a rctx {:what :stdout}))))
+(ui_test.protocol/stop a ctx)

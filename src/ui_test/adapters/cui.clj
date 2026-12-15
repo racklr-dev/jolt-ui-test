@@ -4,6 +4,7 @@
 ;; accumulated stdout, the stderr file, and the exit code.
 (ns ui_test.adapters.cui
   (:require [ui_test.protocol :as p]
+            [ui_test.ansi :as ansi]
             [ui_test.adapters.pty :as pty]
             [jolt.pty :as pty-io]))
 
@@ -56,8 +57,9 @@
       {:ok true}))
   (read [this ctx query]
     (case (:what query)
-      :stdout @(:out ctx)
-      :stdout-contains (boolean (re-find (re-pattern (:value query)) @(:out ctx)))
+      :stdout (if (:raw-stdout ctx) @(:out ctx) (ansi/strip-ansi @(:out ctx)))
+      :stdout-contains (boolean (re-find (re-pattern (:value query))
+                                                 (if (:raw-stdout ctx) @(:out ctx) (ansi/strip-ansi @(:out ctx)))))
       :stderr (try (slurp (:err-file ctx)) (catch Throwable _ ""))
       :stderr-contains (boolean (re-find (re-pattern (:value query))
                                          (try (slurp (:err-file ctx))

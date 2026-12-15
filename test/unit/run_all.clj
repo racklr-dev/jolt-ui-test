@@ -1,5 +1,5 @@
 ;; Unit suite entry: runs every *_test in test/unit against the fake
 ;; adapter only. Green exit 0; any check failure exits 1.
-(doseq [f ["protocol" "selector" "plan" "fake" "runner" "pty" "cui"]]
+(doseq [f ["protocol" "selector" "plan" "fake" "runner" "pty" "cui" "ansi"]]
   (require (symbol (str "unit." f "-test"))))
 (println "unit suite OK")
