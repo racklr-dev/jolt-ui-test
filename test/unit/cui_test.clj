@@ -1,0 +1,16 @@
+;; CUI adapter conformance: stdout, stderr, exit code.
+(ns unit.cui-test)
+(require (quote ui_test.adapters.cui) (quote ui_test.protocol))
+(defn check [label expected got]
+  (when (not= expected got)
+    (println "FAIL" label "expected" expected "got" got)
+    (System/exit 1))
+  (println "PASS" label))
+(def a (ui_test.adapters.cui/new-cui))
+(check "caps valid" true (ui_test.protocol/valid-capabilities? (ui_test.protocol/capabilities a)))
+(def ctx (ui_test.protocol/start a {:argv ["sh" "-c" "echo out; echo err >&2; exit 3"]}))
+(Thread/sleep 600)
+(check "stdout" true (ui_test.protocol/read a ctx {:what :stdout-contains :value "out"}))
+(check "stderr" true (ui_test.protocol/read a ctx {:what :stderr-contains :value "err"}))
+(check "exit" 3 (ui_test.protocol/read a ctx {:what :exit-code}))
+(ui_test.protocol/stop a ctx)

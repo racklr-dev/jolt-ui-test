@@ -1,0 +1,18 @@
+;; PTY adapter conformance: input verbs, stdout capture, exit code.
+(ns unit.pty-test)
+(require (quote ui_test.adapters.pty) (quote ui_test.protocol))
+(defn check [label expected got]
+  (when (not= expected got)
+    (println "FAIL" label "expected" expected "got" got)
+    (System/exit 1))
+  (println "PASS" label))
+(def a (ui_test.adapters.pty/new-pty))
+(check "caps valid" true (ui_test.protocol/valid-capabilities? (ui_test.protocol/capabilities a)))
+(def ctx (ui_test.protocol/start a {:argv ["cat"]}))
+(ui_test.protocol/perform a ctx {:verb :send-input :text "hi\r"})
+(Thread/sleep 300)
+(check "echo" true (ui_test.protocol/read a ctx {:what :stdout-contains :value "hi"}))
+(ui_test.protocol/perform a ctx {:verb :send-eof})
+(Thread/sleep 500)
+(check "exit" 0 (ui_test.protocol/read a ctx {:what :exit-code}))
+(ui_test.protocol/stop a ctx)
