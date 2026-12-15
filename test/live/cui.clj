@@ -1,0 +1,20 @@
+;; Live CUI suite: drives real processes headlessly (no TTY needed — the
+;; adapter puts them on a pty). Green in CI.
+(ns live.cui)
+(require (quote ui_test.adapters.cui) (quote ui_test.protocol))
+(defn check [label expected got]
+  (when (not= expected got)
+    (println "FAIL" label "expected" expected "got" got)
+    (System/exit 1))
+  (println "PASS" label))
+(def a (ui_test.adapters.cui/new-cui))
+(def ctx (ui_test.protocol/start a {:argv ["sh" "-c" "echo hello; read x; echo got-$x"]}))
+(ui_test.protocol/perform a ctx {:verb :send-input :text "world\r"})
+(Thread/sleep 500)
+(check "greet" true (ui_test.protocol/read a ctx {:what :stdout-contains :value "hello"}))
+(check "echo" true (ui_test.protocol/read a ctx {:what :stdout-contains :value "got-world"}))
+(ui_test.protocol/perform a ctx {:verb :send-eof})
+(Thread/sleep 400)
+(check "exit" 0 (ui_test.protocol/read a ctx {:what :exit-code}))
+(ui_test.protocol/stop a ctx)
+(println "live cui OK")
