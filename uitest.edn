@@ -1,0 +1,6 @@
+{:surfaces [:cui :tui :gui :bui]
+ :adapters {:cui :cui :tui :tui :gui :glimmer :bui :playwright}
+ :default-timeout-ms 5000
+ :poll-interval-ms 50
+ :capture :on-failure
+ :artifacts-dir "artifacts"}

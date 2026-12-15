@@ -1,0 +1,6 @@
+.jolt/
+.cache/
+target/
+*.jar
+*.build/
+artifacts/
