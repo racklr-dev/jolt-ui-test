@@ -1,0 +1,18 @@
+Feature: hyperjay as a VM manager (UTM UX port)
+
+  Scenario: bench renders headless
+    Given the hyperjay manifest
+    When the bench renders headless
+    Then every case passes
+
+  Scenario: fleet row has a play button
+    Then the fleet row shows a play button
+
+  Scenario: create wizard flow
+    Then the create wizard offers Virtualize and Emulate
+
+  Scenario: detail panel fields
+    Then the detail panel shows Status and Architecture
+
+  Scenario: run window framebuffer
+    Then the run window fills with the framebuffer
