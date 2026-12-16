@@ -23,7 +23,7 @@
   (surface-id [this] :headless)
   (capabilities [this]
     {:verbs #{:spawn :press :type :mouse-move :mouse-click :drag :scroll :screenshot}
-     :selectors #{} :state? false :capture :screenshot})
+     :selectors #{} :state? false :capture :screenshot :reads #{:pixel}})
   (start [this ctx]
     (let [s (h/open {:width (or (get-in ctx [:size 1]) 1080)
                      :height (or (get-in ctx [:size 0]) 680)})]
@@ -55,6 +55,7 @@
   (read [this ctx query]
     (case (:what query)
       :screenshot (:shot @state)
+      :pixel (h/pixel-at (:ui ctx) (:x query) (:y query))
       :stdout ""
       (throw (ex-info (str "headless: unknown read " (:what query)) {:what (:what query)})))))
 
