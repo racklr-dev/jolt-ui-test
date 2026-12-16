@@ -12,7 +12,7 @@
 (def expect-set
   "The v1 expect keywords."
   #{:visible :hidden :text :value :attr :count :line :region :state
-    :exit-code :stdout-contains :stderr-contains :screenshot})
+    :exit-code :stdout-contains :stderr-contains :screenshot :pixel-match})
 
 (def wait-set
   "The v1 wait keywords."

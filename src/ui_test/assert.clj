@@ -3,7 +3,15 @@
 ;; (the diff output) plus the failing step.
 (ns ui_test.assert
   "expect-* assertions with expected/actual diff output."
-  (:require [ui_test.protocol :as p]))
+  (:require [ui_test.protocol :as p]
+            [clojure.java.io :as io]))
+
+(defn pixel-diff
+  "Pixel-regression diff of two PNGs: 0 when the byte streams are identical
+  (the headless encoder is deterministic), 1 otherwise. tol is accepted for
+  API symmetry with a future true per-pixel decoder."
+  [a b _tol]
+  (if (= (slurp a) (slurp b)) 0 1))
 
 (defn- fail
   "Throw the mismatch error for step with expected/actual."
@@ -25,6 +33,7 @@
                   :stdout-contains :stdout-contains
                   :stderr-contains :stdout-contains
                   :screenshot :screenshot
+                  :pixel-match :screenshot
                   (throw (ex-info (str "unknown expect " k) {:expect k}))))
         actual (p/read adapter ctx q)
         expected (:value step)]
@@ -34,6 +43,9 @@
       (:exit-code) (when (not= expected actual) (fail step expected actual))
       (:stdout-contains :stderr-contains)
       (when (not actual) (fail step expected actual))
+      :pixel-match
+      (let [d (pixel-diff actual expected (or (:tolerance step) 0))]
+        (when (pos? d) (fail step expected (str actual " differs in " d " pixels"))))
       (when (not= expected actual) (fail step expected actual)))))
 
 (defn expect-state
