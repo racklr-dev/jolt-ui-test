@@ -24,6 +24,7 @@
                   :region :region-text :state :state :exit-code :exit-code
                   :stdout-contains :stdout-contains
                   :stderr-contains :stdout-contains
+                  :screenshot :screenshot
                   (throw (ex-info (str "unknown expect " k) {:expect k}))))
         actual (p/read adapter ctx q)
         expected (:value step)]

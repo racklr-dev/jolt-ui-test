@@ -8,4 +8,8 @@
          :git/sha "3fd4035693da0547d44780f719c998671e44a7bf"}
         racklr-dev/glimmer-tui
         {:git/url "https://github.com/racklr-dev/glimmer-tui"
-         :git/sha "c86b3ca92d918034b1ea157c1c2516247575b977"}}}
+         :git/sha "c86b3ca92d918034b1ea157c1c2516247575b977"}
+        jolt-lang/glimmer-cui
+        {:local/root "../glimmer-cui"}
+        jolt-lang/hyperjay
+        {:local/root "../hyperjay"}}}

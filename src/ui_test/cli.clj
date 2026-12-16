@@ -8,7 +8,9 @@
             [ui_test.runner :as runner]
             [ui_test.report :as report]
             [ui_test.config :as config]
-            [ui_test.adapters.fake :as fake]))
+            [ui_test.adapters.fake :as fake]
+            [ui_test.adapters.cui :as cui]
+            [ui_test.adapters.headless :as headless]))
 
 (def usage
   "Usage text for jolt -m ui_test.cli."
@@ -57,6 +59,8 @@
   [kw]
   (case kw
     :fake (fn [_] (fake/new-fake))
+    :cui (fn [_] (cui/->Cui (atom {})))
+    :headless (fn [_] (headless/new-headless))
     (throw (ex-info (str "adapter " kw " not wired yet") {:adapter kw}))))
 
 (defn -main

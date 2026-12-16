@@ -1,0 +1,9 @@
+{:cases [{:name "hyperjay-bench-renders" :surface :headless :view :hyperjay/bench
+          :steps [{:do :spawn}
+                  {:do :screenshot :path "artifacts/hyperjay-bench.png"}
+                  {:expect :screenshot :value "artifacts/hyperjay-bench.png"}]}
+         {:name "hyperjay-bench-focus-vm" :surface :headless :view :hyperjay/bench
+          :steps [{:do :spawn}
+                  {:do :press :key 13}
+                  {:do :screenshot :path "artifacts/hyperjay-focus.png"}
+                  {:expect :screenshot :value "artifacts/hyperjay-focus.png"}]}]}

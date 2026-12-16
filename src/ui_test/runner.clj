@@ -33,7 +33,7 @@
   "Run one normalized case against adapter; returns {:case :surface
 :status :passed|:failed :steps [...]} per the output grammar."
   [case adapter]
-  (let [ctx (p/start adapter {:argv (:argv case) :size (:size case)})
+  (let [ctx (p/start adapter {:argv (:argv case) :size (:size case) :view (:view case)})
         steps (mapv #(run-step adapter ctx %) (:steps case))
         status (if (some #(= :failed (:status %)) steps) :failed :passed)]
     (p/stop adapter ctx)
