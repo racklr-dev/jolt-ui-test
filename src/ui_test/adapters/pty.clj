@@ -14,11 +14,18 @@
    :up "\u001b[A" :down "\u001b[B" :right "\u001b[C" :left "\u001b[D"
    :home "\u001b[H" :end "\u001b[F" :pageup "\u001b[5~" :pagedown "\u001b[6~"
    :delete "\u001b[3~" :insert "\u001b[2~" :ctrl-c "\u0003" :ctrl-d "\u0004"
-   :ctrl-l "\u000c" :ctrl-z "\u001a"})
+   :ctrl-l "\u000c" :ctrl-z "\u001a"
+   ;; function keys and modified arrows, so a TUI's accelerators can be pressed
+   :f1 "\u001bOP" :f2 "\u001bOQ" :f3 "\u001bOR" :f4 "\u001bOS" :f5 "\u001bOT"
+   :f6 "\u001bOU" :f7 "\u001bOV" :f8 "\u001bOW"
+   :ctrl-left "\u001b[1;5D" :ctrl-right "\u001b[1;5C"
+   :alt-left "\u001b[1D" :alt-right "\u001b[1C"})
 
 (defn key->bytes
   [k]
-  (if (string? k) k (get key-bytes k (when k (str k)))))
+  (if-let [b (get key-bytes (if (keyword? k) k (keyword k)))]
+    b
+    (if (string? k) k (when k (str k)))))
 
 (defrecord Pty [state]
   p/SurfaceAdapter
