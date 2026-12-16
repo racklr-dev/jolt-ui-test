@@ -23,3 +23,12 @@ Feature: hyperjay as a VM manager (UTM UX port)
 
   Scenario: welcome and toolbar
     Then the welcome grid and toolbar are wired
+
+  Scenario: mouse click
+    Then a mouse click at 512,384 lands
+
+  Scenario: xfce4 mouse
+    Then the xfce4 instance takes a mouse click
+
+  Scenario: xfce4 keyboard
+    Then the xfce4 instance takes keyboard events
