@@ -1,0 +1,19 @@
+{:cases [{:name "hyperjay-keyboard" :surface :headless :view :hyperjay/bench
+          :steps [{:do :spawn}
+                  {:do :type :text "abc"}
+                  {:do :press :key 13}
+                  {:do :screenshot :path "artifacts/hj-keyboard.png"}
+                  {:expect :screenshot :value "artifacts/hj-keyboard.png"}]}
+         {:name "hyperjay-mouse" :surface :headless :view :hyperjay/bench
+          :steps [{:do :spawn}
+                  {:do :mouse-move :x 100 :y 100}
+                  {:do :mouse-click :x 60 :y 60}
+                  {:do :drag :x 10 :y 10 :x2 200 :y2 300}
+                  {:do :scroll :x 100 :y 100 :dy 40}
+                  {:do :screenshot :path "artifacts/hj-mouse.png"}
+                  {:expect :screenshot :value "artifacts/hj-mouse.png"}]}
+         {:name "hyperjay-video-stable" :surface :headless :view :hyperjay/bench
+          :steps [{:do :spawn}
+                  {:do :screenshot :path "artifacts/hj-v1.png"}
+                  {:do :screenshot :path "artifacts/hj-v2.png"}
+                  {:expect :pixel-match :value "artifacts/hj-v1.png"}]}]}

@@ -7,7 +7,7 @@
 (def verb-set
   "The v1 action verbs."
   #{:goto :click :fill :type :press :hover :select :resize :send-input
-    :send-eof :spawn :screenshot})
+    :send-eof :spawn :screenshot :mouse-move :mouse-click :drag :scroll})
 
 (def expect-set
   "The v1 expect keywords."

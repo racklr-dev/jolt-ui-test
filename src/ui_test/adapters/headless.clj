@@ -22,7 +22,7 @@
   p/SurfaceAdapter
   (surface-id [this] :headless)
   (capabilities [this]
-    {:verbs #{:spawn :press :type :screenshot}
+    {:verbs #{:spawn :press :type :mouse-move :mouse-click :drag :scroll :screenshot}
      :selectors #{} :state? false :capture :screenshot})
   (start [this ctx]
     (let [s (h/open {:width (or (get-in ctx [:size 1]) 1080)
@@ -42,6 +42,10 @@
         :spawn nil
         :press (h/key! s (:key op))
         :type (h/type-text! s (:text op))
+        :mouse-move (h/move! s [(:x op) (:y op)])
+        :mouse-click (h/click! s {:x (:x op) :y (:y op) :w 1 :h 1})
+        :drag (h/drag! s [(:x op) (:y op)] [(:x2 op) (:y2 op)])
+        :scroll (h/scroll! s [(:x op) (:y op)] (:dy op))
         :screenshot (when-let [path (:path op)]
                       (h/step! s 6)
                       (h/screenshot! s path)
