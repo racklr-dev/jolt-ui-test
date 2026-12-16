@@ -27,6 +27,6 @@
    [#"Then the welcome grid and toolbar are wired" (fn [] (let [s (slurp "/home/jm/projects/jolt/hyperjay/src/jolt/hyperjay/ui.clj")] (and (.contains s "start-section") (.contains s "fleet-view"))))]
    [#"Then the unit suite passes" (fn [] (= 0 (:exit (clojure.java.shell/sh "jolt" "test/unit/run_all.clj"))))]
    [#"Then the live bui suite passes" (fn [] (= 0 (:exit (clojure.java.shell/sh "jolt" "test/live/bui.clj"))))]
-   [#"Then the live cui suite passes" (fn [] (tbd/pending! "live cui needs env"))]
-   [#"Then the live tui suite passes" (fn [] (tbd/pending! "live tui needs env"))]
+   [#"Then the live cui suite passes" (fn [] (= 0 (:exit (clojure.java.shell/sh "xvfb-run" "-a" "jolt" "test/live/cui.clj"))))]
+   [#"Then the live tui suite passes" (fn [] (= 0 (:exit (clojure.java.shell/sh "xvfb-run" "-a" "jolt" "test/live/tui.clj"))))]
    [#"Then the live gui suite passes" (fn [] (= 0 (:exit (clojure.java.shell/sh "jolt" "test/live/gui_glimmer.clj"))))]])
