@@ -23,4 +23,9 @@
    [#"Then the fleet row shows a play button" (fn [] (tbd/pending! "C1"))]
    [#"Then the create wizard offers Virtualize and Emulate" (fn [] (tbd/pending! "C2"))]
    [#"Then the detail panel shows Status and Architecture" (fn [] (tbd/pending! "C3"))]
-   [#"Then the run window fills with the framebuffer" (fn [] (tbd/pending! "C4"))]])
+   [#"Then the run window fills with the framebuffer" (fn [] (tbd/pending! "C4"))]
+   [#"Then the unit suite passes" (fn [] (= 0 (:exit (clojure.java.shell/sh "jolt" "test/unit/run_all.clj"))))]
+   [#"Then the live bui suite passes" (fn [] (tbd/pending! "live bui"))]
+   [#"Then the live cui suite passes" (fn [] (tbd/pending! "live cui"))]
+   [#"Then the live tui suite passes" (fn [] (tbd/pending! "live tui"))]
+   [#"Then the live gui suite passes" (fn [] (tbd/pending! "live gui"))]])

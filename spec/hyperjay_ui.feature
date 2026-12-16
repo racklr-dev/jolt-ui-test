@@ -17,3 +17,6 @@ Feature: hyperjay as a VM manager (UTM UX port)
 
   Scenario: run window framebuffer
     Then the run window fills with the framebuffer
+
+  Scenario: unit suite
+    Then the unit suite passes
