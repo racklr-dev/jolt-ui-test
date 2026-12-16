@@ -43,6 +43,7 @@
         :press (h/key! s (:key op))
         :type (h/type-text! s (:text op))
         :screenshot (when-let [path (:path op)]
+                      (h/step! s 6)
                       (h/screenshot! s path)
                       (swap! state assoc :shot path))
         (throw (ex-info (str "headless: unknown verb " (:verb op)) {:verb (:verb op)})))
