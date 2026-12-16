@@ -24,6 +24,7 @@
    [#"Then the create wizard offers Virtualize and Emulate" (fn [] (let [s (pr-str (jolt.hyperjay.wizard/wizard-dialog))] (and (.contains s "Virtualize") (.contains s "Emulate"))))]
    [#"Then the detail panel shows Status and Architecture" (fn [] (reset! jolt.hyperjay.vm/vms {"t" {:name "t" :state :running}}) (reset! jolt.hyperjay.vm/focus "t") (let [s (pr-str (jolt.hyperjay.ui/inspector))] (and (.contains s "state:") (.contains s "arch:"))))]
    [#"Then the run window fills with the framebuffer" (fn [] (let [s (slurp "/home/jm/projects/jolt/hyperjay/src/jolt/hyperjay/ui.clj")] (.contains s "surface/framebuffer")))]
+   [#"Then the welcome grid and toolbar are wired" (fn [] (let [s (slurp "/home/jm/projects/jolt/hyperjay/src/jolt/hyperjay/ui.clj")] (and (.contains s "start-section") (.contains s "fleet-view"))))]
    [#"Then the unit suite passes" (fn [] (= 0 (:exit (clojure.java.shell/sh "jolt" "test/unit/run_all.clj"))))]
    [#"Then the live bui suite passes" (fn [] (tbd/pending! "live bui"))]
    [#"Then the live cui suite passes" (fn [] (tbd/pending! "live cui"))]

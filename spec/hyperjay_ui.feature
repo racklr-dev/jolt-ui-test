@@ -20,3 +20,6 @@ Feature: hyperjay as a VM manager (UTM UX port)
 
   Scenario: unit suite
     Then the unit suite passes
+
+  Scenario: welcome and toolbar
+    Then the welcome grid and toolbar are wired
