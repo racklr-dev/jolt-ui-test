@@ -1,5 +1,6 @@
 Feature: hyperjay as a VM manager (UTM UX port)
 
+  @covered-by-writ hyperjay-bench
   Scenario: bench renders headless
     Given the hyperjay manifest
     When the bench renders headless
