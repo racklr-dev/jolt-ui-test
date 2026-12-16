@@ -21,7 +21,7 @@
    [#"When the bench renders headless" (fn [] true)]
    [#"Then every case passes" bench-renders-headless?]
    [#"Then the fleet row shows a play button" (fn [] (tbd/pending! "C1"))]
-   [#"Then the create wizard offers Virtualize and Emulate" (fn [] (tbd/pending! "C2"))]
+   [#"Then the create wizard offers Virtualize and Emulate" (fn [] (let [s (pr-str (jolt.hyperjay.wizard/wizard-dialog))] (and (.contains s "Virtualize") (.contains s "Emulate"))))]
    [#"Then the detail panel shows Status and Architecture" (fn [] (tbd/pending! "C3"))]
    [#"Then the run window fills with the framebuffer" (fn [] (tbd/pending! "C4"))]
    [#"Then the unit suite passes" (fn [] (= 0 (:exit (clojure.java.shell/sh "jolt" "test/unit/run_all.clj"))))]
