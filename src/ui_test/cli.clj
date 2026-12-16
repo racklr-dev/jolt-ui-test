@@ -8,9 +8,41 @@
             [ui_test.runner :as runner]
             [ui_test.report :as report]
             [ui_test.config :as config]
+            [ui_test.protocol :as p]
             [ui_test.adapters.fake :as fake]
             [ui_test.adapters.cui :as cui]
-            [ui_test.adapters.headless :as headless]))
+            [ui_test.adapters.tui :as tui]
+            [ui_test.adapters.headless :as headless]
+            [ui_test.adapters.bui.rpc :as rpc]))
+
+(defrecord Bui [rpc]
+  p/SurfaceAdapter
+  (surface-id [this] :bui)
+  (capabilities [this]
+    {:verbs #{:goto :click :fill :type :press :screenshot}
+     :selectors #{:css :test-id :role} :state? false :capture :screenshot})
+  (start [this ctx]
+    (assoc ctx :rpc (rpc/start ["node" "drivers/playwright_driver.js"])))
+  (stop [this ctx]
+    (when-let [r (:rpc ctx)] (try (rpc/close r) (catch Throwable _ nil)))
+    ctx)
+  (perform [this ctx op]
+    (case (:verb op)
+      :goto (rpc/call (:rpc ctx) :goto {:url (:url op)})
+      :click (rpc/call (:rpc ctx) :click {:target (:target op)})
+      :fill (rpc/call (:rpc ctx) :fill {:target (:target op) :text (:text op)})
+      :type (rpc/call (:rpc ctx) :type {:target (:target op) :text (:text op)})
+      :press (rpc/call (:rpc ctx) :press {:target (:target op) :key (:key op)})
+      :screenshot (rpc/call (:rpc ctx) :screenshot {:path (:path op)})
+      (throw (ex-info (str "bui: unknown verb " (:verb op)) {:verb (:verb op)})))
+    {:ok true})
+  (read [this ctx query]
+    (case (:what query)
+      :text (rpc/call (:rpc ctx) :text {:target (:target query)})
+      :visible (rpc/call (:rpc ctx) :visible {:target (:target query)})
+      :count (rpc/call (:rpc ctx) :count {:target (:target query)})
+      :value (rpc/call (:rpc ctx) :value {:target (:target query)})
+      (throw (ex-info (str "bui: unknown read " (:what query)) {:what (:what query)})))))
 
 (def usage
   "Usage text for jolt -m ui_test.cli."

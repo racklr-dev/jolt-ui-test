@@ -1,2 +1,2 @@
 {:jolt/min-version "0.8.34"
- :paths ["src"]}
+ :paths ["src" "test"]}
