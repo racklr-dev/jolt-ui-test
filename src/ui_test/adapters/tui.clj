@@ -19,19 +19,30 @@
   (start [this ctx]
     (let [pair (pty-io/open-pty!)
           [rows cols] (or (:size ctx) [24 80])
-          proc (pty-io/spawn-secondary! pair (:argv ctx))]
-      (pty-io/set-winsize! (:primary-fd pair) rows cols)
+          ;; size before spawn: a TUI reading the window at boot must not see 0x0.
+          _ (pty-io/set-winsize! (:primary-fd pair) rows cols)
+          ;; pty children inherit the parent env, which may lack TERM or carry
+          ;; "dumb" (ncurses' usable? rejects it); default to xterm-256color.
+          argv (into ["env" (str "TERM=" (or (:term ctx)
+                                              (let [t (System/getenv "TERM")]
+                                                (when (and t (not= "" t) (not= "dumb" t)) t))
+                                              "xterm-256color"))]
+                     (:argv ctx))
+          proc (pty-io/spawn-secondary! pair argv)]
       (let [scr (atom (screen/new-screen rows cols))
             out (atom "")]
         (future
-          (try (loop []
-                 (let [b (pty-io/read-fd (:primary-fd pair) 4096)]
-                   (when (pos? (alength b))
-                     (let [txt (String. b)]
-                       (swap! out str txt)
-                       (swap! scr screen/feed! txt)
-                       (recur)))))
-               (catch Throwable _ nil)))
+          (loop []
+            (let [b (try (pty-io/read-fd (:primary-fd pair) 4096)
+                         (catch Throwable _ ::err))]
+              (cond
+                (= b ::err) (do (Thread/sleep 50) (recur))
+                (pos? (alength b))
+                (let [txt (String. b)]
+                  (swap! out str txt)
+                  (swap! scr screen/feed! txt)
+                  (recur))
+                :else nil))))  ;; EOF: child gone
         (-> ctx
             (assoc :pty pair :proc proc :out out :scr scr
                    :size [rows cols])))))
@@ -45,6 +56,7 @@
     (let [fd (:primary-fd (:pty ctx))]
       (case (:verb op)
         :type (pty-io/write-fd fd (.getBytes ^String (:text op) "UTF-8"))
+        :mouse (pty-io/write-fd fd (.getBytes ^String (str (char 27) "[<0;" (inc (:x op 0)) ";" (inc (:y op 0)) "M") "UTF-8"))
         :send-input (pty-io/write-fd fd (.getBytes ^String (:text op) "UTF-8"))
         :press (pty-io/write-fd fd (.getBytes ^String (pty/key->bytes (:key op)) "UTF-8"))
         :send-eof (pty-io/write-fd fd (.getBytes "\u0004" "UTF-8"))

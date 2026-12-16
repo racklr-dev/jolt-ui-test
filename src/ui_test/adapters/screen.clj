@@ -18,7 +18,7 @@ ignored (no colors in v1).")
   [s ch]
   (let [{:keys [grid row col rows cols]} s
         g (transient grid)]
-    (when (and (< row rows) (< col cols))
+    (when (and (<= 0 row) (< row rows) (<= 0 col) (< col cols))
       (assoc! g row (assoc (nth grid row) col ch)))
     (let [s2 (assoc s :grid (persistent! g))]
       (if (>= (inc col) cols)
@@ -32,9 +32,9 @@ ignored (no colors in v1).")
         n (if (pos? (or p1 0)) p1 1)]
     (case final
       \H (assoc s :row (min (dec (or p1 1)) (dec (:rows s)))
-                  :col (min (dec (or p1 0)) (dec (:cols s))))
+                  :col (min (dec (or p1 1)) (dec (:cols s))))
       \f (assoc s :row (min (dec (or p1 1)) (dec (:rows s)))
-                  :col (min (dec (or p1 0)) (dec (:cols s))))
+                  :col (min (dec (or p1 1)) (dec (:cols s))))
       \A (update s :row #(max 0 (- % n)))
       \B (update s :row #(min (dec (:rows s)) (+ % n)))
       \C (update s :col #(min (dec (:cols s)) (+ % n)))
@@ -76,11 +76,19 @@ ignored (no colors in v1).")
                           (recur (inc m))
                           m))
                     final (when (< k (count text)) (nth text k))
-                    params (map parse-long
-                                (filter seq
-                                        (clojure.string/split
-                                         (subs text (inc j) (or k (count text))) #";")))]
+                    params (keep (fn [t] (try (parse-long t) (catch Throwable _ nil)))
+                                 (filter seq
+                                         (clojure.string/split
+                                          (subs text (inc j) (or k (count text))) #";")))]
                 (recur (csi! s params final) (if k (inc k) (count text))))
+              ;; OSC (ESC ] ... BEL or ESC \): skip the whole string, draw nothing.
+              (= (nth text j) \])
+              (let [k (loop [m (inc j)]
+                        (if (and (< m (count text))
+                                 (not (or (= (nth text m) \a) (= (nth text m) \7))))
+                          (recur (inc m))
+                          m))]
+                (recur s (if (< k (count text)) (inc k) (count text))))
               :else (recur s (inc j))))
           :else (recur (print-char! s ch) (inc i)))))))
 
