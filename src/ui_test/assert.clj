@@ -46,6 +46,8 @@
       :pixel-match
       (let [d (pixel-diff actual expected (or (:tolerance step) 0))]
         (when (pos? d) (fail step expected (str actual " differs in " d " pixels"))))
+      :screenshot
+      (when (and (some? expected) (not= expected actual)) (fail step expected actual))
       (when (not= expected actual) (fail step expected actual)))))
 
 (defn expect-state
