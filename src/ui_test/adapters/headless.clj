@@ -26,7 +26,8 @@
      :selectors #{} :state? false :capture :screenshot :reads #{:pixel}})
   (start [this ctx]
     (let [s (h/open {:width (or (get-in ctx [:size 1]) 1080)
-                     :height (or (get-in ctx [:size 0]) 680)})]
+                     :height (or (get-in ctx [:size 0]) 680)
+                     :theme :dark})]
       (when-let [v (:view ctx)]
         (when (= v :hyperjay/bench)
           (hj-cui/install!)
