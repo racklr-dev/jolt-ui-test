@@ -55,7 +55,7 @@
       {:ok true}))
   (read [this ctx query]
     (case (:what query)
-      :screenshot (when-let [path (:path query)]
+      :screenshot (when-let [path (or (:path query) (:value query))]
                     (h/step! (:ui ctx) 6)
                     (h/screenshot! (:ui ctx) path)
                     path)
