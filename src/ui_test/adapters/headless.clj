@@ -55,7 +55,10 @@
       {:ok true}))
   (read [this ctx query]
     (case (:what query)
-      :screenshot (:shot @state)
+      :screenshot (when-let [path (:path query)]
+                    (h/step! (:ui ctx) 6)
+                    (h/screenshot! (:ui ctx) path)
+                    path)
       :pixel (h/pixel-at (:ui ctx) (:x query) (:y query))
       :stdout ""
       (throw (ex-info (str "headless: unknown read " (:what query)) {:what (:what query)})))))
