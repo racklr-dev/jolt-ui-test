@@ -1,0 +1,7 @@
+{:cases
+ [{:name "wizard-state-has-storage-sharing" :surface :headless :view :hyperjay/bench
+   :steps [{:do :spawn}
+           {:expect :state :path [:jolt.hyperjay.wizard/wizard :storage?] :expected false}
+           {:expect :state :path [:jolt.hyperjay.wizard/wizard :shares] :expected []}
+           {:expect :state :path [:jolt.hyperjay.wizard/wizard :profile] :expected :desktop-x11}
+           {:expect :state :path [:jolt.hyperjay.wizard/wizard :status] :expected :idle}]}]}
