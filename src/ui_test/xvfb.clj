@@ -45,7 +45,14 @@
 
 (defn capture-window
   "Grab `win` (w x h) on `display` into a PPM at `ppm`. Returns the path, or
-  nil when the server rejects the grab — callers then use headless raster."
+  nil when the server rejects the grab — callers then use headless raster.
+
+  Quirk chased: on this Xvfb XGetImage returns BadValue (0xd4) for every
+  arg-width/mask/window combination tried (16-bit :short/:ushort x/y/w/h,
+  :uint CARD32 window, AllPlanes, window-relative 0,0), so it is not
+  protocol field-width but an Xvfb/ffi interaction. The grab is kept so a
+  fixed server or ffi slots in; until then headless rasterisation is the
+  working capture path."
   [display win w h ppm]
   (when xlib
     (try
