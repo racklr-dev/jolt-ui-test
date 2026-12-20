@@ -71,6 +71,8 @@
         :text (text-of (select root (:target query)))
         :value (:value (:props @(select root (:target query))))
         :count (count (filter (fn [w] ((sel-pred (:target query)) @w)) (cons root (walk root))))
+        :gl-area ((:gl-state ctx))
+        :pixel ((:pixel-at ctx) (:at query))
         nil))))
 
 (defn new-glimmer
