@@ -6,17 +6,23 @@
 (ns ui_test.adapters.headless
   "Headless glimmer-cui adapter: offscreen mount + screenshot + input."
   (:require [ui_test.protocol :as p]
-            [glimmer-cui.headless :as h]
-            [jolt.hyperjay.ui :as hj-ui]
-            [jolt.hyperjay.cui :as hj-cui]
-            [jolt.hyperjay.surface-cui :as hj-scui]))
+            [glimmer-cui.headless :as h]))
+
+(def view-registry
+  "Atom of {view-keyword zero-arg-fn}. Apps register their views here so the
+  adapter stays generic — no hard dependency on any one app's namespaces."
+  (atom {}))
+
+(defn register-view!
+  "Register a zero-arg view fn under `k`."
+  [k f] (swap! view-registry assoc k f) nil)
 
 (defn resolve-view
-  "Map a view keyword to a zero-arg view fn. Apps extend this."
+  "Return the hiccup registered under view keyword `k`. Apps extend
+  view-registry via register-view!; unknown views throw."
   [k]
-  (case k
-    :hyperjay/bench hj-ui/bench
-    (throw (ex-info (str "headless: unknown view " k) {:view k}))))
+  (or (@view-registry k)
+      (throw (ex-info (str "headless: unknown view " k " — register it with register-view!") {:view k}))))
 
 (defrecord Headless [state]
   p/SurfaceAdapter
@@ -29,10 +35,7 @@
                      :height (or (get-in ctx [:size 0]) 680)
                      :theme :dark})]
       (when-let [v (:view ctx)]
-        (when (= v :hyperjay/bench)
-          (hj-cui/install!)
-          (hj-scui/install!))
-        (h/mount! s [(resolve-view v)]))
+        (h/mount! s (resolve-view v)))
       (assoc ctx :ui s)))
   (stop [this ctx]
     (when-let [s (:ui ctx)] (try (h/close! s) (catch Throwable _ nil)))

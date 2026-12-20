@@ -83,6 +83,7 @@
           (:--artifacts) (recur (drop 2 a) (assoc o :artifacts-dir v))
           (:--reporter) (recur (drop 2 a) (assoc o :reporter (kw v)))
           (:--profile) (recur (drop 2 a) (assoc o :profile (kw v)))
+          (:--register) (recur (drop 2 a) (assoc o :register v))
           (throw (ex-info (str "unknown flag " (first a)) {:flag (first a)}))))
       o)))
 
@@ -106,13 +107,14 @@
       (= cmd "list") (do (doseq [c (:cases (spec/prepare (:manifest o)))] (println (:name c))) 0)
       (nil? (:manifest o)) (do (println "run/list need --manifest\n" usage) 2)
       :else
+      (do (when-let [r (:register o)] (require (symbol r)))
       (let [overrides (cond-> {}
                         (:surface o) (assoc :surface (:surface o))
                         (:filter o) (assoc :filter (:filter o)))
             manifest (spec/prepare (:manifest o) overrides)
             run (runner/run-manifest manifest (adapter-factory (:adapter o :fake)))]
         (println (report/render (:reporter cfg :console) run))
-        (if (some #(= :failed (:status %)) (:results run)) 1 0)))))
+        (if (some #(= :failed (:status %)) (:results run)) 1 0))))))
 
 (when *command-line-args*
   (System/exit (apply -main *command-line-args*)))

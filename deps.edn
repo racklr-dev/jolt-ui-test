@@ -1,5 +1,5 @@
 {:jolt/min-version "0.8.34"
- :paths ["src" "test" "examples"]
+ :paths ["src" "test" "examples" "../hyperjay/src"]
  :deps {jolt-lang/jolt-pty
         {:git/url "https://github.com/racklr-dev/jolt-pty"
          :git/sha "566a48652ca14b459b6a128e674c2400ba1e96c2"}
@@ -11,7 +11,7 @@
         ;; resolve glimmer-tui :local, and a :git coordinate here cannot be
         ;; compared against :local — jolt warned on every cold resolve. Repoint
         ;; to the git pin once the selection wash is committed and pushed.
-        {:local/root "../glimmer-tui"}
+        {:git/url "https://github.com/racklr-dev/glimmer-tui" :git/sha "410027a384d927d011e23bbeeb12bd05c6e1ab07"}
         jolt-lang/glimmer-cui
         {:local/root "../glimmer-cui"}
         jolt-lang/hyperjay
