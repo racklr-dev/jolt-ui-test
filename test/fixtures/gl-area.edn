@@ -2,21 +2,25 @@
  [{:name "gl-area-kitty-running" :surface :headless :view :hyperjay/display
    :args {:renderer :kitty-blit :source :stub :state :running}
    :steps [{:do :spawn}
+           {:expect :state :path [:renderer] :value :sw}
            {:do :screenshot :path "artifacts/gl-kitty.png"}
            {:expect :screenshot :value "artifacts/gl-kitty.png"}]}
   {:name "gl-area-sw-running" :surface :headless :view :hyperjay/display
    :args {:renderer :sw :source :stub :state :running}
    :steps [{:do :spawn}
+           {:expect :state :path [:renderer] :value :sw}
            {:do :screenshot :path "artifacts/gl-sw.png"}
            {:expect :screenshot :value "artifacts/gl-sw.png"}]}
   {:name "gl-area-gl-booting" :surface :headless :view :hyperjay/display
    :args {:renderer :gl :source :stub :state :booting}
    :steps [{:do :spawn}
+           {:expect :state :path [:renderer] :value :sw}
            {:do :screenshot :path "artifacts/gl-boot.png"}
            {:expect :screenshot :value "artifacts/gl-boot.png"}]}
   {:name "gl-area-gl-error" :surface :headless :view :hyperjay/display
    :args {:renderer :gl :source :stub :state :error}
    :steps [{:do :spawn}
+           {:expect :state :path [:renderer] :value :sw}
            {:do :press :key 13}
            {:do :screenshot :path "artifacts/gl-err.png"}
            {:expect :screenshot :value "artifacts/gl-err.png"}]}]}

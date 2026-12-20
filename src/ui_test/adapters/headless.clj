@@ -17,6 +17,17 @@
   "Register a zero-arg view fn under `k`."
   [k f] (swap! view-registry assoc k f) nil)
 
+(def state-registry
+  "Atom of {view-keyword state-fn}. A state-fn takes a path vector and
+  returns the app state at it, so :expect :state works on headless."
+  (atom {}))
+
+(defn register-state!
+  "Register a state-fn (path -> value) under `k`."
+  [k f] (swap! state-registry assoc k f) nil)
+
+(defn- resolve-state [k] (or (@state-registry k) (throw (ex-info (str "headless: no state for " k) {:view k}))))
+
 (defn resolve-view
   "Return the hiccup registered under view keyword `k`. Apps extend
   view-registry via register-view!; unknown views throw."
@@ -29,7 +40,7 @@
   (surface-id [this] :headless)
   (capabilities [this]
     {:verbs #{:spawn :press :type :mouse-move :mouse-click :drag :scroll :screenshot}
-     :selectors #{} :state? false :capture :screenshot :reads #{:pixel}})
+     :selectors #{} :state? true :capture :screenshot :reads #{:pixel :state}})
   (start [this ctx]
     (let [s (h/open {:width (or (get-in ctx [:size 1]) 1080)
                      :height (or (get-in ctx [:size 0]) 680)
@@ -58,6 +69,7 @@
       {:ok true}))
   (read [this ctx query]
     (case (:what query)
+      :state ((resolve-state (:view ctx)) (:path query))
       :screenshot (when-let [path (or (:path query) (:value query))]
                     (h/step! (:ui ctx) 6)
                     (h/screenshot! (:ui ctx) path)
