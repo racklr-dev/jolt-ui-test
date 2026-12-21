@@ -1,0 +1,21 @@
+;; Wizard flow fixture: the Create VM wizard as data, so adding a step or a
+;; selector is a data edit, not a code edit. ui_test.wizard-fixture-test drives
+;; the happy path from :happy-path and asserts :steps matches the app's order.
+{:name    "hyperjay/create-vm wizard"
+ :view    :hyperjay/create-vm
+ ;; order must match hyperjay.wire-frames.app/wizard-steps
+ :steps   [:basics :image :profile :resources :storage :sharing :review]
+ :next-count 6
+ :nav     {:next :wiz-next :back :wiz-back
+           :create :wizard-create :cancel :wiz-cancel}
+ ;; the committed happy path: advance every step, then create
+ :happy-path [{:do :click :target {:test-id :wiz-next}}
+              {:do :click :target {:test-id :wiz-next}}
+              {:do :click :target {:test-id :wiz-next}}
+              {:do :click :target {:test-id :wiz-next}}
+              {:do :click :target {:test-id :wiz-next}}
+              {:do :click :target {:test-id :wiz-next}}
+              {:do :click :target {:test-id :wizard-create}}]
+ ;; image step: prove the :label selector vocabulary on a real screen
+ :image-step [{:do :click :target {:label "Search"}}]
+ :expect    {:final-screen :display :final-step 6}}

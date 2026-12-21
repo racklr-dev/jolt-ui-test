@@ -1,0 +1,12 @@
+;; Recorded event stream of hyperjay's Create VM happy path. Replay with:
+;;   jolt -m ui_test.cli stream spec/streams/hj_wizard.edn
+{:name    "hj-wizard"
+ :surface :headless
+ :view    :hyperjay/create-vm
+ :events  [{:do :click :target {:test-id :wiz-next}}
+           {:do :click :target {:test-id :wiz-next}}
+           {:do :click :target {:test-id :wiz-next}}
+           {:do :click :target {:test-id :wiz-next}}
+           {:do :click :target {:test-id :wiz-next}}
+           {:do :click :target {:test-id :wiz-next}}
+           {:do :click :target {:test-id :wizard-create}}]}

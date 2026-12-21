@@ -15,6 +15,7 @@
             [ui_test.adapters.headless :as headless]
             [ui_test.adapters.atspi.adapter :as atspi]
             [ui_test.adapters.cui_wasm.adapter :as cui-wasm]
+            [ui_test.stream :as stream]
             [ui_test.adapters.bui.rpc :as rpc]))
 
 (defrecord Bui [rpc]
@@ -52,7 +53,8 @@
        "Usage: jolt -m ui_test.cli <command> [options]\n\n"
        "Commands:\n"
        "  run      Run cases from --manifest\n"
-       "  list     List manifest case names\n\n"
+       "  list     List manifest case names\n"
+       "  stream   Run an event-stream file (EDN/.jimg)\n\n"
        "Options:\n"
        "  --surface S     Restrict to surface :cui :tui :gui :bui\n"
        "  --adapter A     Adapter keyword (default :fake)\n"
@@ -103,22 +105,33 @@
 (defn -main
   "CLI entry; returns exit code 0 on pass, 1 on any failed case."
   [& args]
-  (let [[cmd & args] (vec args)
-        o (parse-opts args)
-        cfg (config/config (:profile o) (select-keys o [:artifacts-dir :reporter]))]
+  (let [[cmd & args] (vec args)]
     (cond
-      (:help o) (println usage)
-      (= cmd "list") (do (doseq [c (:cases (spec/prepare (:manifest o)))] (println (:name c))) 0)
-      (nil? (:manifest o)) (do (println "run/list need --manifest\n" usage) 2)
+      (= cmd "stream")
+      (let [f (first args)
+            so (parse-opts (rest args))
+            scfg (config/config (:profile so) (select-keys so [:artifacts-dir :reporter]))]
+        (if (nil? f)
+          (do (println "stream needs a file path\n" usage) 2)
+          (let [run (stream/run-stream f (adapter-factory (:adapter so :headless)))]
+            (println (report/render (:reporter scfg :console) run))
+            (if (some #(= :failed (:status %)) (:results run)) 1 0))))
       :else
-      (do (when-let [r (:register o)] (require (symbol r)))
-      (let [overrides (cond-> {}
-                        (:surface o) (assoc :surface (:surface o))
-                        (:filter o) (assoc :filter (:filter o)))
-            manifest (spec/prepare (:manifest o) overrides)
-            run (runner/run-manifest manifest (adapter-factory (:adapter o :fake)))]
-        (println (report/render (:reporter cfg :console) run))
-        (if (some #(= :failed (:status %)) (:results run)) 1 0))))))
+      (let [o (parse-opts args)
+            cfg (config/config (:profile o) (select-keys o [:artifacts-dir :reporter]))]
+        (cond
+          (:help o) (println usage)
+          (= cmd "list") (do (doseq [c (:cases (spec/prepare (:manifest o)))] (println (:name c))) 0)
+          (nil? (:manifest o)) (do (println "run/list need --manifest\n" usage) 2)
+          :else
+          (do (when-let [r (:register o)] (require (symbol r)))
+          (let [overrides (cond-> {}
+                            (:surface o) (assoc :surface (:surface o))
+                            (:filter o) (assoc :filter (:filter o)))
+                manifest (spec/prepare (:manifest o) overrides)
+                run (runner/run-manifest manifest (adapter-factory (:adapter o :fake)))]
+            (println (report/render (:reporter cfg :console) run))
+            (if (some #(= :failed (:status %)) (:results run)) 1 0))))))))
 
 (when *command-line-args*
   (System/exit (apply -main *command-line-args*)))
