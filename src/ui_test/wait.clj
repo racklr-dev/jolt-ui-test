@@ -32,12 +32,25 @@
   [f & [step]]
   (wait-for (fn [] (= :passed (f))) step))
 
+(defn wait-until-state
+  "Poll state at path until it equals expected, or timeout."
+  [ctx path expected & [step]]
+  (let [timeout-ms (or (:timeout-ms step) 5000) interval-ms (or (:interval-ms step) 50)
+        t0 (System/currentTimeMillis) state-fn (:state-fn ctx)]
+    (when-not state-fn (throw (ex-info "wait-until-state: ctx has no :state-fn" {:path path})))
+    (loop []
+      (let [v (state-fn path)]
+        (cond (= expected v) :passed
+              (> (- (System/currentTimeMillis) t0) timeout-ms)
+              (throw (ex-info (str "wait-until-state timed out at " (pr-str path)) {:path path :expected expected :actual v}))
+              :else (do (Thread/sleep interval-ms) (recur)))))))
+
 (defn wait
-  "Run one :wait step: :wait-idle passes; :wait-for/:wait-until need
-   :predicate/:fn in the step (set by adapters or tests)."
+  "Run one :wait step."
   [adapter ctx step]
   (case (:wait step)
     :wait-idle :passed
     :wait-for (wait-for (:predicate step) step)
     :wait-until (wait-until (:fn step) step)
+    :wait-until-state (wait-until-state ctx (:path step) (:value step) step)
     (throw (ex-info (str "unknown wait " (:wait step)) {:wait (:wait step)}))))

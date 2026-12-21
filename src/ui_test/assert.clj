@@ -11,7 +11,9 @@
   (the headless encoder is deterministic), 1 otherwise. tol is accepted for
   API symmetry with a future true per-pixel decoder."
   [a b _tol]
-  (if (= (slurp a) (slurp b)) 0 1))
+  (let [rb (fn [p] (let [f (java.io.File. p) buf (byte-array (.length f))]
+                     (with-open [is (java.io.FileInputStream. f)] (.read is buf)) buf))]
+    (if (java.util.Arrays/equals (rb a) (rb b)) 0 1)))
 
 (defn- fail
   "Throw the mismatch error for step with expected/actual."

@@ -1,0 +1,263 @@
+# `ui-test` — Unified GUI/TUI/CUI/BUI Functional Testing Framework for Jolt
+
+**Assumptions to verify first:** `jolt-pty` exposes spawn/write/read/resize/wait-exit/kill (and ideally a headless fixed-size screen mode). If any are missing, they are isolated behind one wrapper namespace (`ui-test.adapters.pty`) so the rest of the plan is unaffected. Jolt has C FFI, shimmed `java.*`, no full JVM interop, and an EDN reader/writer.
+
+## 1. Goals and non-goals
+
+**Goals**
+- One test language (Jolt macros + declarative EDN manifest) across CUI, TUI, native GUI (Qt/GTK), and BUI.
+- Selector-driven, capability-checked, adapter-pluggable; unsupported ops fail at *plan time*, not mid-run.
+- Headless/CI-first; deterministic tracing and artifacts.
+- Two testing tiers for ratom-driven UIs: **state tier** (pure, fast) and **rendered tier** (faithful, via PTY/screen).
+- Framework self-tested against a `fake` adapter.
+
+**Non-goals**
+- Not a visual-diff engine (hook point only: `capture` artifacts + optional image compare later).
+- Not a perf profiler.
+- Not a replacement for toolkit-internal unit tests.
+
+## 2. Arch
+
+Four layers, strictly separated:
+
+```
+Test authoring        macros (DSL)        or        EDN manifest
+        │                                             │
+        ▼                                             ▼
+Plan layer            case/step normalization, capability validation, fixture expansion
+        │
+        ▼
+Runner layer          lifecycle, sessions, waits, retries, tracing, reporting
+        │
+        ▼
+Adapter layer         SurfaceAdapter implementations (one per surface technology)
+        │
+        ▼
+Transport layer       jolt-pty │ FFI libatspi │ Glimmer widget tree │ child-process RPC
+```
+
+The plan layer is pure data. Macros expand into the same normalized EDN plan that manifests produce — so both authoring styles hit one runner.
+
+## 3. Module layout
+
+```
+ui-test/
+├── jolt.edn
+├── uitest.edn                     ; default config (surfaces, timeouts, artifacts)
+├── src/ui_test/
+│   ├── core.clj                   ; public API re-exports
+│   ├── protocol.clj               ; SurfaceAdapter, StateProvider, capabilities
+│   ├── selector.clj               ; selector normalization + validation
+│   ├── plan.clj                   ; case/step/action model, capability check
+│   ├── dsl.clj                    ; macros: deftest, scenario, click, expect-*, etc.
+│   ├── spec.clj                   ; EDN manifest loader + schema validation
+│   ├── runner.clj                 ; discovery, fixtures, execution, retries
+│   ├── session.clj                ; session binding, artifact dir, timeouts
+│   ├── wait.clj                   ; polling, predicates, selector waits
+│   ├── trace.clj                  ; op log, before/after capture, artifacts
+│   ├── report.clj                 ; console, EDN, JUnit XML reporters
+│   ├── config.clj
+│   ├── assert.clj                 ; expect-* implementations, diffing
+│   ├── cli.clj                    ; `jolt -m ui-test.cli run ...`
+│   └── adapters/
+│       ├── pty.clj                ; thin jolt-pty wrapper (ONLY place that touches it)
+│       ├── cui.clj
+│       ├── tui.clj
+│       ├── screen.clj             ; terminal screen model + ANSI parser
+│       ├── fake.clj               ; in-memory adapter for self-tests/CI smoke
+│       ├── gui/
+│       │   ├── atspi.clj          ; FFI libatspi backend
+│       │   ├── glimmer.clj        ; in-process GTK widget tree
+│       │   └── qt.clj             ; AT-SPI + Qt object-name strategy
+│       └── bui/
+│           ├── rpc.clj            ; JSON/EDN line protocol over stdio
+│           ├── playwright.clj     ; Playwright driver process
+│           └── webdriver.clj      ; W3C WebDriver fallback
+└── test/
+    ├── unit/                      ; runs against fake adapter
+    └── live/                      ; separate suite per real surface
+```
+
+## 4. Adapter protocol
+
+```clojure
+(defprotocol SurfaceAdapter
+  (surface-id [this])              ; :cui | :tui | :gui | :bui
+  (capabilities [this])
+    ;; {:verbs #{:click :fill :press :goto :hover :select :resize :send-eof ...}
+    ;;  :selectors #{:role :name :text :css :xpath :test-id :object-name
+    ;;               :region :cell :line :path :index}
+    ;;  :state? true/false :capture :screenshot|:screen|:stdout}
+  (start [this ctx])               ; ctx: {:argv :env :cwd :size [w h] :url :app ...}
+  (stop [this ctx])
+  (perform [this ctx op])          ; op: {:verb ... :target ... :args ...}
+  (read [this ctx query]))         ; query: {:what :text|:value|:count|:attr|:screen-line|:state ...}
+
+(defprotocol StateProvider
+  (read-state [this ctx path])     ; optional, for ratom-driven UIs
+  (watch-state [this ctx path]))   ; optional, push notifications
+```
+
+`perform`/`read` keeps the protocol small; capability sets keep it discoverable. Capability validation in `plan.clj` produces errors like: *surface `:tui` does not support `:hover`; selector `:css` unsupported by `:tui`*.
+
+## 5. Selector model
+
+Normalized map, adapter-interpreted:
+
+```clojure
+{:role :button :name "Save"}          ; GUI / BUI (accessibility)
+{:css "#save" :index 0}               ; BUI
+{:test-id "save-btn"}                 ; BUI / GUI opt-in
+{:object-name "saveButton"}           ; Qt
+{:text "Save" :occurrence 1}          ; TUI/CUI fallback
+{:region [10 4 30 3]}                 ; TUI: rect in screen cells
+{:cell [4 12]}                        ; TUI: single cell
+{:line 7 :contains "ready"}           ; TUI/CUI
+{:path [:form :saving]}               ; state tier
+```
+
+Resolution order per adapter is declared in `:selector-priority`. If resolution is ambiguous, the framework fails with a *candidate dump* (text or tree), never a silent first-match.
+
+## 6. Grammar plan
+
+### 6.1 Macro grammar (Jolt code)
+
+```
+test-def   := (deftest name [bindings] step*)
+scenario   := (scenario name [:surface s] [:adapter a] [:fixtures f*] [:timeout ms] step*)
+step       := action | assertion | wait | group
+group      := (do-steps step*)
+action     := (goto url) | (click sel) | (fill sel text) | (type text)
+            | (press keys) | (hover sel) | (select sel val) | (resize w h)
+            | (send-input s) | (send-eof) | (spawn argv opts)
+assertion  := (expect-visible sel) | (expect-text sel expected)
+            | (expect-line n text) | (expect-region rect text)
+            | (expect-state path expected) | (expect-exit-code n)
+            | (expect-stdout-contains s)
+wait       := (wait-for sel) | (wait-until pred) | (wait-idle)
+sel        := selector map (see §5) | shorthand (role+name keyword/string pair)
+```
+
+All macros expand to `{:kind :step :op {...}}` maps consumed by `plan.clj`. Macros do **no** adapter calls at expansion time.
+
+### 6.2 Manifest grammar (EDN, `:spec-version 1`)
+
+```ebnf
+manifest   = { :spec-version 1, :suite string, :defaults map,
+               :cases [case+] }
+case       = { :name string, :surface keyword?, :adapter keyword?,
+               :surfaces [keyword+]?,          (* multi-surface run *)
+               :fixtures [keyword*]?, :timeout ms?, :tags [keyword*]?,
+               :steps [step+], :overrides {surface => [step+] }? }
+step       = { :do keyword, :target selector?, :value any?, :args map? }
+           | { :expect keyword, :target selector?, :value any?, :path [kw*]? }
+           | { :wait keyword, :target selector?, :timeout ms? }
+           | { :group [step+] }
+selector   = { :role kw?, :name string?, :text string?, :css string?,
+               :test-id string?, :object-name string?,
+               :region [int int int int]?, :cell [int int]?,
+               :line int?, :contains string?, :path [kw*]?, :index int? }
+```
+
+**Verb set (v1):** `:goto :click :fill :type :press :hover :select :resize :send-input :send-eof :spawn :screenshot`
+**Expect set (v1):** `:visible :hidden :text :value :attr :count :line :region :state :exit-code :stdout-contains :stderr-contains`
+**Wait set (v1):** `:wait-for :wait-until :wait-idle`
+
+Grammar is validated by a schema function in `spec.clj` with precise error paths (`[:cases 2 :steps 4 :do] unknown verb :clik`). Multi-surface cases compile to N plans sharing selectors; capability validation runs per plan; `:overrides` lets a surface substitute steps (e.g. `:press "Enter"` instead of `:click`).
+
+### 6.3 Output grammar (machine-readable)
+
+Every run emits EDN:
+
+```clojure
+{:run-id "..." :started-at ... :results
+ [{:case "login" :surface :bui :status :passed
+   :steps [{:index 0 :do :goto :status :passed :duration-ms 412
+            :artifacts {:before "..." :after "..."}}]}]}
+```
+
+Same data feeds console, JUnit XML, and future dashboards.
+
+## 7. Adapters in detail
+
+[Adapter|Transport|Selectors|Verbs|Notes]
+`cui`|`jolt-pty` (spawn/write/read/wait-exit)|`:text :line :contains`|`:spawn :send-input :send-eof :resize` + reads `:exit-code :stdout-contains`|Strip ANSI by default; raw mode opt-in.
+`tui`|`jolt-pty` + `screen.clj` screen model|`:text :region :cell :line`|`:send-input :press :resize` + reads `:screen-line :region-text`|Screen model = fixed-size grid from ANSI parse **or** headless screen mode if `jolt-pty` provides it; parser is the fallback.
+`gui/glkimmer`|in-process Glimmer widget tree|`:role :name :test-id :text`|`:click :fill :press :hover :select`|No FFI; fastest and most deterministic.
+`gui/atspi`|C FFI → `libatspi`|`:role :name :text :object-name`|same as above + `:focus`|Requires `QT_ACCESSIBILITY=1`, `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`.
+`gui/qt`|AT-SPI with `:object-name` priority|`:object-name :role :name`|same|Documented as AT-SPI specialization.
+`bui/playwright`|child process, line-delimited EDN/JSON RPC (`rpc.clj`)|`:css :role :name :text :test-id :xpath`|`:goto :click :fill :press :hover :select :screenshot`|Jolt side speaks EDN over stdio; Node side maps to Playwright.
+`bui/webdriver`|W3C WebDriver HTTP via FFI/shim|`:css :xpath`|subset|Fallback for non-Playwright envs.
+`fake`|in-memory element tree + screen buffer|all|all|For self-tests and CI smoke.
+**Headless strategies (documented in adapter config, not hidden):** X11 GUI → Xvfb; Wayland GUI → `sway --headless` or KWin virtual session; TUI → fixed `[:size w h]` via PTY; BUI → Playwright headless.
+
+## 8. Execution model
+
+- Discovery: namespaces with `deftest` metadata, or manifest files given by path/glob.
+- Fixtures: ordered keyword registry (`:server`, `:browser`, `:app`) with setup/teardown around case scope.
+- Session: `(with-session [s {:surface :tui :adapter :tui :argv ["./myapp"] :size [80 24]}] ...)` binds adapter+ctx+artifact dir+timeouts.
+- Waits: default timeout 5s, poll 50ms, configurable per step; selector waits poll `find`, predicate waits poll user fn; every wait records attempt count in the trace.
+- Retries: case-level only, off by default; retried cases marked `:flaky`.
+- Tracing: every op logged with duration; `:capture` policy (`:on-failure` default, `:always`, `:never`) captures screenshot/screen dump/stdout delta to `artifacts/<run-id>/<case>/<step>/{before,after}.*`.
+- Failure output: expected vs actual, selector candidates, last 10 trace ops, artifact paths.
+
+## 9. Taskboard (feed directly to agent)
+
+[ID|Task|Depends|Acceptance]
+**M0 — Core**|||
+T0.1|Repo skeleton, `jolt.edn`, `uitest.edn`, namespace stubs|—|`jolt -m ui-test.cli --help` runs
+T0.2|`protocol.clj`: `SurfaceAdapter`, `StateProvider`, capability maps|—|Protocol compiles; docstrings present
+T0.3|`selector.clj`: normalization, validation, candidate dump|T0.2|Unit tests: valid maps pass, unknown keys rejected with path
+T0.4|`plan.clj`: step model + capability validation|T0.2,T0.3|Unsupported verb/selector produces plan-time error naming surface
+T0.5|`adapters/fake.clj` in-memory adapter|T0.2|Implements all v1 verbs/selectors against in-memory tree
+T0.6|`runner.clj` minimal: run steps against fake, statuses|T0.4,T0.5|Pass/fail/skip reported; durations recorded
+T0.7|`assert.clj`: `expect-*` with diff output|T0.6|Mismatches show expected/actual
+T0.8|Unit test suite in `test/unit`|T0.6|Runs green under `jolt test`
+**M1 — CUI**|||
+T1.1|`adapters/pty.clj` wrapper over `jolt-pty`|T0.1|Spawn/write/read/resize/wait-exit/kill covered by tests
+T1.2|`adapters/cui.clj`|T1.1,T0.4|Spawn a sample CLI, assert stdout/stderr/exit code
+T1.3|ANSI stripping option (default on)|T1.2|Golden test with colored output
+T1.4|Live suite `test/live/cui`|T1.2|Green in CI without TTY
+**M2 — TUI**|||
+T2.1|`screen.clj`: cell grid, ANSI parser (cursor, erase, SGR-ignore)|T0.1|Parser tests against recorded byte fixtures
+T2.2|Headless screen mode if `jolt-pty` supports it; else document parser-only path|T1.1,T2.1|Decision recorded in ADR; path exercised by tests
+T2.3|`adapters/tui.clj`: keys, resize, screen reads, region selectors|T2.1,T1.1|Sample TUI: assert line, region text, cell char
+T2.4|State tier: `StateProvider` hook + `expect-state`|T0.4|Ratom-driven sample asserts state path without rendering
+T2.5|Live suite `test/live/tui`|T2.3|Green; fixed 80×24 size
+**M3 — GUI**|||
+T3.1|`adapters/gui/glimmer.clj` widget-tree traversal|T0.4|Click/fill/read on sample Glimmer app
+T3.2|`adapters/gui/atspi.clj` FFI bindings (init, tree walk, actions, text)|T0.4|Role+name click on GTK sample; a11y env vars documented
+T3.3|`adapters/gui/qt.clj` object-name priority strategy|T3.2|Qt sample clickable by `:object-name`
+T3.4|Headless recipes: Xvfb (X11), sway/KWin virtual (Wayland) documented + scripted|T3.2|CI script launches sample app headless and passes
+T3.5|Live suites `test/live/gui-*`|T3.1–T3.3|Per-backend green
+**M4 — BUI**|||
+T4.1|`adapters/bui/rpc.clj`: line-delimited EDN over child stdio|T0.1|Echo round-trip test
+T4.2|Node driver shim (Playwright) implementing the RPC verb table|T4.1|Driver starts, `:goto` + `:click` works on local page
+T4.3|`adapters/bui/playwright.clj`|T4.1,T4.2|Role/name and CSS selectors; screenshots captured
+T4.4|`adapters/bui/webdriver.clj` fallback|T4.1|Basic `:goto/:click/:fill`
+T4.5|Live suite `test/live/bui`|T4.3|Green headless
+**M5 — DSL & spec**|||
+T5.1|`dsl.clj` macros expanding to normalized steps|T0.4|Macroexpand equality with equivalent manifest steps
+T5.2|`spec.clj` EDN manifest loader + schema validation|T0.4|Error paths exact; `:spec-version` enforced
+T5.3|Multi-surface cases + `:overrides`|T5.2|Same case runs on `[:cui :tui]`, override applied
+T5.4|Fixture registry + lifecycle|T0.6|Setup/teardown ordering tested; teardown runs on failure
+T5.5|Waits module + timeout/interval config|T0.6|Flaky sample stabilized by `wait-for`
+**M6 — Tooling**|||
+T6.1|`trace.clj`: op log + capture policy + artifacts|T0.6|Failure artifacts exist; policy honored
+T6.2|`report.clj`: console, EDN, JUnit XML|T0.6|JUnit consumed by a CI parser
+T6.3|`cli.clj`: `run`, `--surface`, `--adapter`, `--filter`, `--manifest`, `--tags`, `--artifacts`, `--reporter`, `--list`|T0.6,T6.2|Documented CLI; exit codes 0/1/2
+T6.4|`config.clj`: defaults + profile merge (`:ci`)|T6.3|Profile override test
+T6.5|Docs: adapter authoring guide, selector matrix, headless recipes, manifest ref|all|Examples in docs run verbatim
+T6.6|CI workflow: unit + fake-smoke always; live suites per runner label|T6.3|Workflow green on empty change
+## 10. Risks and mitigations
+
+[Risk|Mitigation]
+`jolt-pty` lacks headless screen or resize|Parser-only TUI path is T2.1-first; resize optional in capabilities
+AT-SPI FFI struct/API churn across distros|Minimal binding surface (init, enumerate, action, text); feature-detect at adapter start
+Wayland isolation blocks injection|Document virtual-compositor recipes (T3.4); never rely on XTEST
+Playwright child process lifecycle hangs|RPC has explicit shutdown + timeout; child killed in `stop`
+Flaky timing|All waits poll with recorded attempts; retries off by default and surfaced as `:flaky`
+Selector ambiguity across surfaces|Plan-time capability validation + candidate dumps on failure
+## 11. Definition of done for v1
+
+One manifest case with selectors declared per surface runs green against: a spawned CLI (CUI), a TUI at fixed 80×24, a Glimmer app, an AT-SPI Qt app, and a Playwright page — from a single `jolt -m ui-test.cli run`, producing EDN + JUnit output and artifacts on forced failure, with the framework's own unit tests running only against `fake`.
