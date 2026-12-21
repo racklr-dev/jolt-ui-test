@@ -39,7 +39,13 @@
        (or (nil? (:test-id sel)) (= (:test-id sel) (:test-id (:props node))))
        (or (nil? (:role sel)) (= (:role sel) (:role (:props node))))))
 
-(defn- find-nodes [tree sel] (filterv #(match-node? % sel) (hiccup-nodes tree)))
+(defn- modal-subtree [tree]
+  "When the tree has a top-level :dialog/:sheet, return that subtree so
+  selectors scope to the modal (libpqq's modal registry stack)."
+  (let [top (first (filter #(and (vector? %) (keyword? (first %))) tree))]
+    (when (and top (#{:dialog :sheet} (first top))) top)))
+
+(defn- find-nodes [tree sel] (filterv #(match-node? % sel) (hiccup-nodes (or (modal-subtree tree) tree))))
 (defn- current-tree [ctx] (when-let [v (:view ctx)] ((resolve-view v))))
 
 (defrecord Headless [state]

@@ -16,7 +16,11 @@
 
 (def wait-set
   "The v1 wait keywords."
-  #{:wait-for :wait-until :wait-idle})
+  #{:wait-for :wait-until :wait-idle :wait-until-state})
+
+(def meta-set
+  "The v1 meta steps (libpqq's @ls / @sleep analogue)."
+  #{:list-targets :dump-registry})
 
 (defn normalize-step
   "Validate one step map {:do kw} | {:expect kw} | {:wait kw} | {:group
@@ -41,8 +45,12 @@
      (when-not (wait-set (:wait step))
        (throw (ex-info (str "unknown wait " (:wait step) " at " path)
                        {:path (conj (vec path) :wait) :wait (:wait step)})))
+     (:meta step)
+     (when-not (meta-set (:meta step))
+       (throw (ex-info (str "unknown meta " (:meta step) " at " path)
+                       {:path (conj (vec path) :meta) :meta (:meta step)})))
      :else
-     (throw (ex-info (str "step at " path " has no :do/:expect/:wait/:group")
+     (throw (ex-info (str "step at " path " has no :do/:expect/:wait/:group/:meta")
                      {:path path :step step})))
    step))
 
@@ -99,3 +107,14 @@ when any step is inadmissible."
     (when (seq errors)
       (throw (ex-info (str "plan rejected for surface " (:surface case))
                       {:errors errors :case (:name case)})))))
+
+(defn- props-of
+  "The props map of a hiccup node vector, else nil."
+  [t] (when (and (vector? t) (keyword? (first t)) (map? (second t))) (second t)))
+
+(defn duplicate-test-ids
+  "Given a hiccup tree, return the :test-id values that appear more than
+once (libpqq makes duplicate names fatal). Empty when uniquely named."
+  [tree]
+  (let [ids (keep (fn [n] (:test-id (props-of n))) (tree-seq coll? seq tree))]
+    (vec (distinct (filter #(> (count (filter #{%} ids)) 1) ids)))))

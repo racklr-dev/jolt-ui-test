@@ -19,6 +19,24 @@
     (spit (java.io.File. d "op-log.edn") line :append true)
     line))
 
+(defn strip-timestamps
+  "Drop the leading millis token from each op-log line so two runs of the
+same op sequence compare equal (libpqq's filtered log diff)."
+  [s]
+  (clojure.string/join "\n"
+    (map #(clojure.string/join " " (next (clojure.string/split % #" " 2)))
+         (remove clojure.string/blank?
+           (clojure.string/split s #"\n")))))
+
+(defn golden-log?
+  "True when the run's op-log matches the committed golden file after
+stripping timestamps; false otherwise. For framework self-tests."
+  [dir run-id golden-path]
+  (let [log (java.io.File. (artifacts-dir run-id dir) "op-log.edn")]
+    (when (.exists log)
+      (= (strip-timestamps (slurp log))
+         (strip-timestamps (slurp golden-path))))))
+
 (defn capture?
   "True when policy says capture this step's artifacts."
   [policy step-result]

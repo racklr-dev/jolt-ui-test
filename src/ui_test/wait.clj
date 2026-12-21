@@ -33,17 +33,25 @@
   (wait-for (fn [] (= :passed (f))) step))
 
 (defn wait-until-state
-  "Poll state at path until it equals expected, or timeout."
+  "Poll state at path until it equals expected, or timeout. When ctx has
+:a revision-fn, re-read only when the revision changes (libpqq's pull
+model: no fixed-interval sleep, no glitch)."
   [ctx path expected & [step]]
   (let [timeout-ms (or (:timeout-ms step) 5000) interval-ms (or (:interval-ms step) 50)
-        t0 (System/currentTimeMillis) state-fn (:state-fn ctx)]
+        t0 (System/currentTimeMillis) state-fn (:state-fn ctx) rev-fn (:revision-fn ctx)]
     (when-not state-fn (throw (ex-info "wait-until-state: ctx has no :state-fn" {:path path})))
-    (loop []
+    (loop [last-rev (when rev-fn (rev-fn))]
       (let [v (state-fn path)]
         (cond (= expected v) :passed
               (> (- (System/currentTimeMillis) t0) timeout-ms)
               (throw (ex-info (str "wait-until-state timed out at " (pr-str path)) {:path path :expected expected :actual v}))
-              :else (do (Thread/sleep interval-ms) (recur)))))))
+              :else
+              (do
+                (when rev-fn
+                  (let [r (rev-fn)]
+                    (when (= r last-rev) (Thread/sleep interval-ms))))
+                (when-not rev-fn (Thread/sleep interval-ms))
+                (recur (when rev-fn (rev-fn)))))))))
 
 (defn wait
   "Run one :wait step."
