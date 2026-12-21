@@ -13,6 +13,8 @@
             [ui_test.adapters.cui :as cui]
             [ui_test.adapters.tui :as tui]
             [ui_test.adapters.headless :as headless]
+            [ui_test.adapters.atspi.adapter :as atspi]
+            [ui_test.adapters.cui_wasm.adapter :as cui-wasm]
             [ui_test.adapters.bui.rpc :as rpc]))
 
 (defrecord Bui [rpc]
@@ -94,6 +96,8 @@
     :fake (fn [_] (fake/new-fake))
     :cui (fn [_] (cui/->Cui (atom {})))
     :headless (fn [_] (headless/new-headless))
+    :atspi (fn [case] (atspi/new-atspi (:argv case)))
+    :cui-wasm (fn [case] (cui-wasm/new-cui-wasm (:argv case)))
     (throw (ex-info (str "adapter " kw " not wired yet") {:adapter kw}))))
 
 (defn -main

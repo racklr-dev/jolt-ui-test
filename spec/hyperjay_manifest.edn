@@ -1,4 +1,6 @@
 {:cases
  [{:name "home-empty" :surface :cui :view :hyperjay/bench
    :size [680 1080]
-   :steps [{:expect :screenshot :path "/tmp/hj_home.png"}]}]}
+   :steps [{:expect :screenshot :path "/tmp/hj_home.png"}]} {:name "wasm-home-semantic" :surface :cui-wasm
+   :steps [{:do :goto :url "http://localhost:8765/#/app/hyperjay"}
+           {:expect :screenshot :path "/tmp/hj_wasm.png"}]}]}

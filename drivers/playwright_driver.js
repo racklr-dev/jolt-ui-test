@@ -32,12 +32,12 @@ function parse(s) {
 
 function selOf(t) {
   if (!t) return null;
-  if (t[":test-id"]) return `[data-test-id="${t[":test-id"]}"]`;
+  if (t[":test-id"]) return `[data-testid="${t[":test-id"]}"]`;
   if (t[":css"]) return t[":css"];
   if (t[":role"]) return `[role="${t[":role"]}"]`;
   switch (t[":sel"]) {
     case ":css": return t[":value"];
-    case ":test-id": return `[data-test-id="${t[":value"]}"]`;
+    case ":test-id": return `[data-testid="${t[":value"]}"]`;
     case ":role": return `[role="${t[":value"]}"]`;
     default: return t[":value"];
   }
