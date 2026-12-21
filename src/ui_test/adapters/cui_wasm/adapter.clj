@@ -45,4 +45,4 @@
 (defn new-cui-wasm
   "Fresh CUI WASM adapter; argv defaults to the node playwright driver."
   ([] (new-cui-wasm ["node" "drivers/playwright_driver.js"]))
-  ([argv] (->CuiWasm argv)))
+  ([argv] (->CuiWasm (or argv ["node" "drivers/playwright_driver.js"]))))
