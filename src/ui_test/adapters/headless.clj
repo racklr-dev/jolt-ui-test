@@ -53,7 +53,7 @@
   (surface-id [this] :headless)
   (capabilities [this]
     {:verbs #{:spawn :press :type :mouse-move :mouse-click :drag :scroll :screenshot :click :fill}
-     :selectors #{} :state? true :capture :screenshot
+     :selectors #{:test-id :text :label :role} :state? true :capture :screenshot
      :reads #{:pixel :state :text :visible :count :value :attr}})
   (start [this ctx]
     (let [s (h/open {:width (or (first (:size ctx)) 1080)
