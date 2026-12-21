@@ -1,0 +1,8 @@
+;; Self-contained event-stream example: no app, no view registry. The :elements
+;; tree is the fake adapter's world; the op clicks :inc. Replay with:
+;;   jolt -m ui_test.cli stream examples/streams/counter.edn --adapter fake
+{:name     "counter"
+ :surface  :fake
+ :elements [{:test-id :inc :label "+"}
+            {:test-id :count :text "Count: 0"}]
+ :events   [{:do :click :target {:test-id :inc}}]}

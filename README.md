@@ -35,6 +35,13 @@ Or as an EDN manifest and run it through the CLI:
 jolt -m ui_test.cli run --manifest my.edn --reporter console
 ```
 
+Recorded event streams replay the same way — a committed `.edn`/`.jimg` of ops
+becomes one case:
+
+```sh
+jolt -m ui_test.cli stream spec/streams/hj_wizard.edn
+```
+
 See [docs/getting-started.md](docs/getting-started.md) for the full walkthrough.
 
 ## Surfaces and adapters
@@ -52,6 +59,20 @@ See [docs/getting-started.md](docs/getting-started.md) for the full walkthrough.
 `examples/hello/` renders the same hello-world counter on all four surfaces;
 `test/live/demos.clj` drives them and asserts they behave identically. See
 [docs/demos.md](docs/demos.md).
+
+## Event streams
+
+A recorded run is a flat vector of ops you can commit and replay. `ui_test.stream`
+loads an EDN or `.jimg` stream as one runner case; the CLI replays it:
+
+```sh
+jolt -m ui_test.cli stream spec/streams/hj_wizard.edn   # exit 0 pass, 1 fail
+jolt -m ui_test.cli stream examples/streams/counter.edn --adapter fake
+```
+
+`spec/wizard.edn` is the Create-VM wizard as data — step order, nav test-ids and
+the happy path — so adding a step is a data edit. `test/ui_test/wizard_fixture_test.clj`
+drives it headless and asserts the fixture matches the app's real step order.
 
 ## Docs
 

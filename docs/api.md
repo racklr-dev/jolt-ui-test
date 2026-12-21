@@ -51,8 +51,15 @@ Op log with before/after capture; writes the reproducible trace to `artifacts/`.
 `render` with `:console`, `:edn`, `:junit` reporters.
 
 ## ui_test.cli
-`jolt -m ui_test.cli run|list`. Flags: `--manifest --surface --adapter --filter
---tags --artifacts --reporter --profile`. `--adapter` defaults to `:fake`.
+`jolt -m ui_test.cli run|list|stream`. Flags: `--manifest --surface --adapter
+--filter --tags --artifacts --reporter --profile`. `--adapter` defaults to
+`:fake` (run) and `:headless` (stream). `stream` takes a positional stream file
+(EDN/.jimg) and exits 0 on pass, 1 on fail, 2 if no file.
+
+## ui_test.stream
+`load-stream` reads an EDN/.jimg event stream (bare op vector or
+`{:surface :view :events [...]}`) as one runner case; `run-stream` runs it
+against an adapter factory. See `examples/streams/counter.edn`.
 
 ## ui_test.config
 Loads `uitest.edn`; profiles (e.g. `:ci`) override surfaces, timeouts, capture.
