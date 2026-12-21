@@ -29,3 +29,11 @@ not need to guard at runtime.
 `adapters/bui/playwright.clj` wraps the node driver
 (`drivers/playwright_driver.js`); `adapters/bui/webdriver.clj` is the
 no-node W3C fallback. Targets are `{:sel :css|:test-id|:role :value}`.
+
+## AT-SPI and CUI WASM adapters
+
+`adapters/atspi/adapter.clj` drives a native CUI app through the
+out-of-process cui-atspi-adapter and pyatspi (`drivers/atspi_driver.py`);
+targets are `{:role :name :test-id}`. `adapters/cui_wasm/adapter.clj`
+drives a CUI WASM page through the node Playwright driver with a
+`window.__cui` semantic fallback (`:sem-id` targets, `:sem-tree` reads).

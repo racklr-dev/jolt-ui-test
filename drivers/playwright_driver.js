@@ -69,6 +69,17 @@ function selOf(t) {
         case ":value": r = await page.inputValue(selOf(tgt)); break;
         case ":visible": r = await page.isVisible(selOf(tgt)); break;
         case ":attr": r = await page.getAttribute(selOf(tgt), msg[":args"][":name"]); break;
+        case ":sem": {
+          const a = msg[":args"];
+          r = await page.evaluate(([id, action, text]) => {
+            if (!window.__cui) return false;
+            if (action === 0) return window.__cui.click(id);
+            if (action === 3) return window.__cui.fill(id, text);
+            return true;
+          }, [a[":id"], a[":action"], a[":text"]]);
+          break;
+        }
+        case ":sem-tree": r = await page.evaluate(() => (window.__cui ? window.__cui.tree() : null)); break;
         default: throw new Error("unknown verb " + msg[":verb"]);
       }
       process.stdout.write("{:id " + msg[":id"] + " :result " + (typeof r === "string" ? JSON.stringify(r) : r) + "}\n");
