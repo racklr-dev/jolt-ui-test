@@ -20,11 +20,12 @@
     line))
 
 (defn strip-timestamps
-  "Drop the leading millis token from each op-log line so two runs of the
-same op sequence compare equal (libpqq's filtered log diff)."
+  "Drop only the leading millis token from each op-log line, keeping the
+rest verbatim, so two runs of the same op sequence compare equal and the
+operation is idempotent (libpqq's filtered log diff)."
   [s]
   (clojure.string/join "\n"
-    (map #(clojure.string/join " " (next (clojure.string/split % #" " 2)))
+    (map (fn [l] (let [m (re-find #"^\d+\s+(.*)$" l)] (if m (second m) l)))
          (remove clojure.string/blank?
            (clojure.string/split s #"\n")))))
 

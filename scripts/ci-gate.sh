@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "== unit =="
 jolt run test/unit/run_all.clj
+echo "== libpqq parity (tbd, covered-by-writ) =="
+jolt run test/ui_test/parity_run.clj
 echo "== fake smoke =="
 jolt -m ui_test.cli run --manifest test/fixtures/smoke.edn
 echo "== live matrix =="
