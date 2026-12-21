@@ -5,6 +5,7 @@
 (ns ui_test.event-stream-test
   (:require [ui_test.protocol :as p]
             [ui_test.capture :as cap]
+            [ui_test.stream :as str]
             [ui_test.runner :as r]
             [ui_test.adapters.headless :as hd]))
 
@@ -48,5 +49,13 @@
   (p/perform ad ctx {:verb :click :target {:test-id :dlg-cancel}})
   (check "modal click decremented" (= -1 @counter))
   (p/stop ad ctx))
+
+;; ─── event-stream file: load EDN/.jimg and replay ───────────────────────
+(reset-app!)
+(let [case (str/load-stream "spec/streams/es.edn")]
+  (check "stream loads as a case" (= 2 (count (:steps case)))))
+(let [res (str/run-stream "spec/streams/es.jimg" (fn [_] (hd/new-headless)) {:reset reset-app!})]
+  (check "stream file replays" (= :passed (:status (first (:results res)))))
+  (check "stream drove counter to 2" (= 2 @counter)))
 
 (println "event-stream functional: OK")

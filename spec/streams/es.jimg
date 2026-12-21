@@ -1,0 +1,5 @@
+;; A recorded event stream: two clicks on :inc. Replay with
+;; (ui_test.stream/run-stream "spec/streams/es.edn" factory).
+{:name "es" :surface :headless :view :es
+ :events [{:do :click :target {:test-id :inc}}
+          {:do :click :target {:test-id :inc}}]}
