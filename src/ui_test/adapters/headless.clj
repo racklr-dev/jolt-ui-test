@@ -91,6 +91,6 @@
         :count (count (find-nodes tree sel))
         :attr (when-let [n (first (find-nodes tree sel))] (get (:props n) (:attr query)))
         :stdout ""
-        (throw (ex-info (str "headless: unknown read " (:what query)) {:what (:what query)})))))
+        (throw (ex-info (str "headless: unknown read " (:what query)) {:what (:what query)}))))))
+
 (defn new-headless [] (->Headless (atom {})))
-)
