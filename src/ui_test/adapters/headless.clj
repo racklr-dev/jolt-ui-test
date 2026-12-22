@@ -42,8 +42,8 @@
 (defn- modal-subtree [tree]
   "When the tree has a top-level :dialog/:sheet, return that subtree so
   selectors scope to the modal (libpqq's modal registry stack)."
-  (let [top (first (filter #(and (vector? %) (keyword? (first %))) tree))]
-    (when (and top (#{:dialog :sheet} (first top))) top)))
+  (let [modals (filter #(#{:dialog :sheet} (:tag %)) (hiccup-nodes tree))]
+    (when-let [m (last modals)] (:children m))))
 
 (defn- find-nodes [tree sel] (filterv #(match-node? % sel) (hiccup-nodes (or (modal-subtree tree) tree))))
 (defn- current-tree [ctx] (when-let [v (:view ctx)] ((resolve-view v))))
@@ -72,6 +72,8 @@
         :type (h/type-text! s (:text op))
         :click (let [nodes (find-nodes tree sel) n (first nodes)]
                  (when (nil? n) (throw (ex-info (str "headless: no node matches " (pr-str sel)) {:verb :click :target sel})))
+                 (when (:disabled (:props n))
+                   (throw (ex-info "headless: click on disabled control" {:verb :click :target sel})))
                  (when-let [f (:on-click (:props n))] (f))
                  nil)
         :fill (let [n (first (find-nodes tree sel))]

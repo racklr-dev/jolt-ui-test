@@ -3,7 +3,7 @@
   (:require [clojure.java.jdbc :as jdbc]))
 
 (defn record-run! [db-path run]
-  (jdbc/with-db-connection [db {:connection-uri (str \"jdbc:sqlite:\" db-path)}]
+  (jdbc/with-db-connection [db {:connection-uri (str "jdbc:sqlite:" db-path)}]
     (jdbc/with-db-transaction [t db]
       (doseq [r (:results run)]
         (jdbc/insert! t :test_runs

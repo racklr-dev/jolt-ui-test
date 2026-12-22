@@ -44,4 +44,4 @@
 (defn new-atspi
   "Fresh AT-SPI adapter; argv defaults to the pyatspi driver."
   ([] (new-atspi ["python3" "drivers/atspi_driver.py"]))
-  ([argv] (->Atspi argv)))
+  ([argv] (->Atspi (or argv ["python3" "drivers/atspi_driver.py"]))))
