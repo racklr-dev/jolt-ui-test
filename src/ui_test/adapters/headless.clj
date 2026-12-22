@@ -25,6 +25,8 @@
           [props children] (if (map? (first rst)) [(first rst) (rest rst)] [{} rst])]
       (cons {:tag tag :props props :children (vec children)}
             (mapcat hiccup-nodes children)))
+    (and (vector? tree) (fn? (first tree)))
+    (try (hiccup-nodes (apply (first tree) (rest tree))) (catch Throwable _ nil))
     (coll? tree) (mapcat hiccup-nodes tree)
     :else nil))
 
