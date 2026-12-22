@@ -18,8 +18,7 @@ def edn_read(s):
             while True:
                 skip()
                 if s[i] == "}": i += 1; return m
-                k = parse(); skip()
-                assert s[i] == ":"; i += 1
+                k = parse()
                 v = parse(); m[k] = v
                 skip()
                 if s[i] == ",": i += 1
@@ -41,7 +40,7 @@ def edn_read(s):
         if c == ":":
             i += 1; j = i
             while j < len(s) and (s[j].isalnum() or s[j] in "-_*/?!=<>"): j += 1
-            k = s[i:j]; i = j; return k
+            k = s[i:j]; i = j; return ":" + k
         j = i
         while j < len(s) and (s[j].isdigit() or s[j] in ".-eE+"): j += 1
         n = s[i:j]; i = j
@@ -67,6 +66,7 @@ def find(args):
     import pyatspi
     desktop = pyatspi.Registry.getDesktop(0)
     for acc in walk(desktop):
+        if acc is None: continue
         if args.get(":role") and acc.get_role_name() != args[":role"]: continue
         if args.get(":name") and acc.get_name() != args[":name"]: continue
         if args.get(":test-id"):
@@ -82,28 +82,34 @@ def main():
         line = line.strip()
         if not line: continue
         msg = edn_read(line)
-        verb, args = msg[":verb"], msg[":args"] or {}
+        verb, args = (msg[":verb"] or "").lstrip(":"), msg[":args"] or {}
         try:
-            if verb == ":find":
+            if verb == "find":
                 acc = find(args)
                 if acc is None: r = {"found": False}
                 else:
                     CACHE.append(acc)
+                    st = None
+                    try: st = acc.get_state()
+                    except Exception: st = None
                     r = {"found": True, "handle": len(CACHE) - 1,
                          "name": acc.get_name(), "role": acc.get_role_name(),
-                         "state": ["disabled"] if not acc.get_state().contains(pyatspi.STATE_ENABLED) else []}
-            elif verb == ":invoke":
+                         "state": [] if (st is None or st.contains(pyatspi.STATE_ENABLED)) else ["disabled"]}
+            elif verb == "invoke":
                 acc = CACHE[args[":handle"]]
                 act = acc.get_action()
                 if act is None: raise RuntimeError("no action")
                 act.do_action(0)
                 r = {"ok": True}
-            elif verb == ":read":
+            elif verb == "read":
                 acc = CACHE[args[":handle"]]
                 what = args[":what"]
                 if what == ":text": r = {"text": acc.get_name()}
                 elif what == ":value": r = {"value": acc.get_text() if hasattr(acc, "get_text") else acc.get_name()}
                 else: r = {"state": [str(s) for s in acc.get_state()]}
+            elif verb == "visible":
+                tgt = args.get(":target", args)
+                r = {"visible": find(tgt) is not None}
             else:
                 raise RuntimeError("unknown verb " + verb)
         except Exception as e:

@@ -129,7 +129,7 @@
                             (:surface o) (assoc :surface (:surface o))
                             (:filter o) (assoc :filter (:filter o)))
                 manifest (spec/prepare (:manifest o) overrides)
-                run (runner/run-manifest manifest (adapter-factory (:adapter o :fake)))]
+                run (runner/run-manifest manifest (fn [case] ((adapter-factory (or (:adapter o) (:surface case) :fake)) case)))]
             (println (report/render (:reporter cfg :console) run))
             (if (some #(= :failed (:status %)) (:results run)) 1 0))))))))
 

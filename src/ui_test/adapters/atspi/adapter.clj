@@ -17,7 +17,7 @@
   (start [this ctx] (assoc ctx :rpc (rpc/start (:argv this))))
   (stop [_ ctx] (when-let [r (:rpc ctx)] (rpc/close r)) ctx)
   (perform [this ctx op]
-    (let [r (:rpc ctx) verb (:verb op) t (:target op)
+        (let [r (:rpc ctx) verb (:verb op) t (:target op)
           f (rpc/call r :find {:role (:role t) :name (:name t) :test-id (:test-id t)})]
       (when-not (:found f)
         (throw (ex-info (str "atspi: no accessible for " t) {:verb verb :target t})))
@@ -28,15 +28,17 @@
         (throw (ex-info (str "atspi: unknown verb " verb) {:verb verb})))
       {:ok true}))
   (read [this ctx q]
-    (let [r (:rpc ctx) t (:target q)
-          f (rpc/call r :find {:role (:role t) :name (:name t) :test-id (:test-id t)})]
-      (when-not (:found f)
-        (throw (ex-info (str "atspi: no accessible for " t) q)))
-      (case (:what q)
-        :text (:text (rpc/call r :read {:handle (:handle f) :what :text}))
-        :value (:value (rpc/call r :read {:handle (:handle f) :what :value}))
-        :state (:state (rpc/call r :read {:handle (:handle f) :what :state}))
-        (throw (ex-info (str "atspi: unknown query " (:what q)) q)))))
+    (let [r (:rpc ctx) t (:target q)]
+      (if (= (:what q) :visible)
+        {:visible (:visible (rpc/call r :visible {:target t}))}
+        (let [f (rpc/call r :find {:role (:role t) :name (:name t) :test-id (:test-id t)})]
+          (when-not (:found f)
+            (throw (ex-info (str "atspi: no accessible for " t) q)))
+          (case (:what q)
+            :text (:text (rpc/call r :read {:handle (:handle f) :what :text}))
+            :value (:value (rpc/call r :read {:handle (:handle f) :what :value}))
+            :state (:state (rpc/call r :read {:handle (:handle f) :what :state}))
+            (throw (ex-info (str "atspi: unknown query " (:what q)) q)))))))
 )
 
 (defn new-atspi
