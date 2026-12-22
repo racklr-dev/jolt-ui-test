@@ -30,7 +30,7 @@
   (read [this ctx q]
     (let [r (:rpc ctx) t (:target q)]
       (if (= (:what q) :visible)
-        {:visible (loop [n 0] (let [v (:visible (rpc/call r :visible {:target t}))] (if (or v (>= n 10)) v (do (Thread/sleep 100) (recur (inc n))))))}
+        {:visible (:visible (rpc/call r :visible {:target t}))}
         (let [f (rpc/call r :find {:role (:role t) :name (:name t) :test-id (:test-id t)})]
           (when-not (:found f)
             (throw (ex-info (str "atspi: no accessible for " t) q)))
