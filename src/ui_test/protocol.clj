@@ -39,12 +39,12 @@ state without rendering."
   "The v1 verb set every adapter's :verbs must be a subset of."
   #{:goto :click :fill :type :press :hover :select :resize :send-input
     :send-eof :spawn :screenshot :right-click :key :focus :wait :scroll
-    :backend-emit})
+    :backend-emit :select-option})
 
 (def selector-set
   "The v1 selector set every adapter's :selectors must be a subset of."
   #{:role :name :text :css :xpath :test-id :object-name :region :cell
-    :line :path :index :contains :label})
+    :line :path :index :contains :label :test-id-prefix})
 
 (defn valid-capabilities?
   "True when caps is a map whose :verbs/:selectors are subsets of the v1

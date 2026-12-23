@@ -26,7 +26,9 @@
           (when (and (or (nil? (:role sel)) (= (:role sel) (:role e)))
                      (or (nil? (:name sel)) (= (:name sel) (:name e)))
                      (or (nil? (:text sel)) (= (:text sel) (:text e)))
-                     (or (nil? (:test-id sel)) (= (:test-id sel) (:test-id e))))
+                     (or (nil? (:test-id sel)) (= (:test-id sel) (:test-id e)))
+                     (or (nil? (:test-id-prefix sel))
+                         (clojure.string/starts-with? (str (:test-id e)) (str (:test-id-prefix sel)))))
             e))
         els))
 

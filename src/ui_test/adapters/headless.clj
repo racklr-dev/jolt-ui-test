@@ -54,7 +54,7 @@
   p/SurfaceAdapter
   (surface-id [this] :headless)
   (capabilities [this]
-    {:verbs #{:spawn :press :type :mouse-move :mouse-click :drag :scroll :screenshot :click :fill}
+    {:verbs #{:spawn :press :type :mouse-move :mouse-click :drag :scroll :screenshot :click :fill :select-option :backend-emit :key :focus :wait}
      :selectors #{:test-id :text :label :role} :state? true :capture :screenshot
      :reads #{:pixel :state :text :visible :count :value :attr}})
   (start [this ctx]

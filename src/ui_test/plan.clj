@@ -18,7 +18,7 @@
     :no-raw-html-element :computed-style :not-clipped :bounds :window-state
     :value-matches :state-path :state-exists :state-absent :log-absent
     :no-text-matches :activedescendant :expanded :checked :live :modal
-    :backend-request-count :visible-or-empty})
+    :backend-request-count :visible-or-empty :count-≥ :text-matches})
 
 (def wait-set
   "The v1 wait keywords."

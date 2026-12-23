@@ -30,7 +30,7 @@
         q (assoc step :what
                 (case k
                   :visible :visible :hidden :hidden :text :text :value :value
-                  :count :count :attr :attr :line :screen-line
+                  :count :count :count-≥ :count :text-matches :text :attr :attr :line :screen-line
                   :region :region-text :state :state :exit-code :exit-code
                   :stdout-contains :stdout-contains
                   :stderr-contains :stdout-contains
@@ -68,6 +68,8 @@
       :name (when (not= (:name step) actual) (fail step (:name step) actual))
       :enabled (when (not= (get step :enabled true) actual) (fail step (get step :enabled true) actual))
       :count (when (not= (:count step) actual) (fail step (:count step) actual))
+      :count-≥ (when (not (>= (or actual 0) (:count-≥ step))) (fail step (:count-≥ step) actual))
+      :text-matches (when (not (re-find (re-pattern (:pattern step)) (str actual))) (fail step (:pattern step) actual))
       :disabled (when (not actual) (fail step true actual))
       :focused (when (not actual) (fail step true actual))
       :selected (when (not actual) (fail step true actual))
