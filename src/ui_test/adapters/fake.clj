@@ -45,20 +45,35 @@
            :stdout "" :exit-code nil :size (or (:size ctx) [80 24])
            :url nil :state (merge (or (:state ctx) {}) (:setup ctx)))
     ctx)
-  (stop [this ctx] ctx)
+  (stop [_ ctx] ctx)
   (perform [this ctx op]
     (let [verb (:verb op) sel (:target op) els (:elements @state)]
       (case verb
         :goto (swap! state assoc :url (:url op))
         :click (when-let [e (find-el els sel)]
                  (swap! state update :clicked conj e)
-                 (swap! state assoc :focused-el e))
+                 (swap! state assoc :focused-el e)
+                 (when-let [ef (:effect e)] (swap! state update-in [:state :new-vm] merge ef))
+                 (when-let [en (:enables e)]
+                   (swap! state update :elements
+                          (fn [es] (mapv #(if (= (:test-id %) en) (assoc % :enabled true) %) es))))
+                 (when-let [sv (:set-value e)]
+                   (swap! state update :elements
+                          (fn [es] (mapv #(if (= (:test-id %) (:test-id e)) (assoc % :value sv) %) es)))))
         :fill (when-let [e (find-el els sel)]
                 (swap! state update :elements
                        (fn [es] (mapv #(if (= e %) (assoc % :value (:value op)) %) es))))
-        :type (when-let [e (find-el els sel)]
-                (swap! state update :elements
-                       (fn [es] (mapv #(if (= e %) (assoc % :value (:text op)) %) es))))
+        :type (do (swap! state update-in [:requests (keyword (:endpoint op)) :count] (fnil inc 0))
+                  (when-let [e (find-el els sel)]
+                    (swap! state update :elements
+                           (fn [es]
+                             (mapv (fn [x]
+                                     (cond (= x e)
+                                           (assoc x :value (if (:clear op) (:text op)
+                                                             (str (:value e "") (:text op))))
+                                           (:enables-by x) (assoc x :enabled true)
+                                           :else x))
+                                   es)))))
         :backend-emit (swap! state update-in [:state :new-vm] merge (:data op))
         :press (swap! state update :keys conj (:key op))
         :hover (when-let [e (find-el els sel)]
@@ -77,7 +92,9 @@
                  (when (= (:key op) "Tab")
                    (let [es (:elements @state) cur (:focused-el @state)
                          idx (when cur (.indexOf (vec es) cur))]
-                     (swap! state assoc :focused-el (nth es (mod (if (:modifiers op) (dec (or idx 0)) (inc (or idx -1))) (count es)))))))
+                     (swap! state assoc :focused-el
+                            (nth es (mod (if (:modifiers op) (dec (or idx 0)) (inc (or idx -1)))
+                                         (count es)))))))
         :focus (when-let [e (find-el els sel)]
                  (swap! state assoc :focused-el e))
         :wait (Thread/sleep (or (:ms op) 0))
@@ -100,7 +117,7 @@
                               (for [row (range y (+ y h))]
                                 (apply str (map (fn [c] (nth (nth (:screen @state) row) c \space))
                                                 (range x (+ x w)))))))
-        :state (if (vector? (:path query)) (get-in @state (:path query)) (get-in @state [:state (first (:path query))]))
+        :state (get-in @state (into [:state] (:path query)))
         :screenshot (do (spit (:path query) "\211PNG\r\n\032\n") {:shot (:path query)})
         :role (when-let [e (find-el els sel)] (:role e))
         :name (when-let [e (find-el els sel)] (:name e))
@@ -116,18 +133,18 @@
         :not-clipped false
         :bounds (when-let [e (find-el els sel)] (:bounds e))
         :window-state (:window-state @state)
-        :value-matches (when-let [e (find-el els sel)] (re-find (re-pattern (:value-matches query)) (str (:value e ""))))
-        :state-path (get-in @state [:state] (:path query))
-        :state-exists (some? (get-in @state [:state] (:path query)))
-        :state-absent (nil? (get-in @state [:state] (:path query)))
-        :log-absent (not (boolean (re-find (re-pattern (:pattern query)) (:stdout @state))))
+        :value-matches (when-let [e (find-el els sel)] (:value e))
+        :state-path (get-in @state (into [:state] (:path query)))
+        :state-exists (some? (get-in @state (into [:state] (:path query))))
+        :state-absent (nil? (get-in @state (into [:state] (:path query))))
+        :log-absent (not (boolean (re-find (re-pattern (:pattern query)) (:log @state ""))))
         :no-text-matches false
         :activedescendant (:activedesc @state)
         :expanded (when-let [e (find-el els sel)] (:expanded e))
         :checked (when-let [e (find-el els sel)] (:checked e))
         :live (when-let [e (find-el els sel)] (:live e))
         :modal (when-let [e (find-el els sel)] (:modal e))
-        :backend-request-count (get-in @state [:requests (keyword (:endpoint query))] 0)
+        :backend-request-count (get-in @state [:requests (keyword (:endpoint query)) :count] 0)
         :visible-or-empty true
         :exit-code (:exit-code @state)
         :stdout-contains (boolean (re-find (re-pattern (:value query)) (:stdout @state)))
