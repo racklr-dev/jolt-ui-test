@@ -83,7 +83,7 @@
       :state-path (when (not= (:value step) actual) (fail step (:value step) actual))
       :state-exists (when (nil? actual) (fail step true actual))
       :state-absent (when (some? actual) (fail step nil actual))
-      :log-absent (when actual (fail step false actual))
+      :log-absent (when (not actual) (fail step true actual))
       :no-text-matches (when actual (fail step false actual))
       :activedescendant (when (not= (:text step) actual) (fail step (:text step) actual))
       :expanded (when (not= (:expanded step) actual) (fail step (:expanded step) actual))

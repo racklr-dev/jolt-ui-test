@@ -1,45 +1,31 @@
-;; In-memory SurfaceAdapter for self-tests and CI smoke: an element tree
-;; plus a screen buffer, implementing every v1 verb and selector so the
-;; framework can test itself with no process, no display, no network.
+;; In-memory SurfaceAdapter for self-tests and CI smoke.
 (ns ui_test.adapters.fake
   "In-memory adapter: element tree + screen buffer, all v1 verbs/selectors."
-  (:require [ui_test.protocol :as p]))
+  (:require [ui_test.protocol :as p]
+            [clojure.string :as str]))
 
-(defn- find-el
-  "First element matching a normalized selector, or nil."
-  [els sel]
-  (first (keep (fn [e]
-                 (when (and (or (nil? (:role sel)) (= (:role sel) (:role e)))
-                            (or (nil? (:name sel)) (= (:name sel) (:name e)))
-                            (or (nil? (:text sel)) (= (:text sel) (:text e)))
-                            (or (nil? (:test-id sel)) (= (:test-id sel) (:test-id e)))
-                            (or (nil? (:css sel)) (= (:css sel) (:css e)))
-                            (or (nil? (:object-name sel))
-                                (= (:object-name sel) (:object-name e))))
-                   e))
-               els)))
+(defn- match-el? [e sel]
+  (and (or (nil? (:role sel)) (= (:role sel) (:role e)))
+       (or (nil? (:name sel)) (= (:name sel) (:name e)))
+       (or (nil? (:text sel)) (= (:text sel) (:text e)))
+       (or (nil? (:test-id sel)) (= (:test-id sel) (:test-id e)))
+       (or (nil? (:css sel)) (= (:css sel) (:css e)))
+       (or (nil? (:object-name sel)) (= (:object-name sel) (:object-name e)))
+       (or (nil? (:test-id-prefix sel))
+           (str/starts-with? (str (:test-id e)) (str (:test-id-prefix sel))))))
 
-(defn- candidates
-  "All elements matching sel (for candidate dumps on ambiguity)."
-  [els sel]
-  (keep (fn [e]
-          (when (and (or (nil? (:role sel)) (= (:role sel) (:role e)))
-                     (or (nil? (:name sel)) (= (:name sel) (:name e)))
-                     (or (nil? (:text sel)) (= (:text sel) (:text e)))
-                     (or (nil? (:test-id sel)) (= (:test-id sel) (:test-id e)))
-                     (or (nil? (:test-id-prefix sel))
-                         (clojure.string/starts-with? (str (:test-id e)) (str (:test-id-prefix sel)))))
-            e))
-        els))
+(defn- find-el [els sel] (first (keep (fn [e] (when (match-el? e sel) e)) els)))
+(defn- candidates [els sel] (keep (fn [e] (when (match-el? e sel) e)) els))
+
+(defn- set-el [state id k v]
+  (swap! state update :elements
+         (fn [es] (mapv #(if (= (:test-id %) id) (assoc % k v) %) es))))
 
 (defrecord Fake [state]
   p/SurfaceAdapter
   (surface-id [this] :fake)
   (capabilities [this]
-    {:verbs p/verb-set
-     :selectors p/selector-set
-     :state? true
-     :capture :screen})
+    {:verbs p/verb-set :selectors p/selector-set :state? true :capture :screen})
   (start [this ctx]
     (swap! state assoc
            :elements (or (:elements ctx) [])
@@ -56,54 +42,46 @@
                  (swap! state update :clicked conj e)
                  (swap! state assoc :focused-el e)
                  (when-let [ef (:effect e)] (swap! state update-in [:state :new-vm] merge ef))
-                 (when-let [en (:enables e)]
-                   (swap! state update :elements
-                          (fn [es] (mapv #(if (= (:test-id %) en) (assoc % :enabled true) %) es))))
-                 (when-let [sv (:set-value e)]
-                   (swap! state update :elements
-                          (fn [es] (mapv #(if (= (:test-id %) (:test-id e)) (assoc % :value sv) %) es)))))
-        :fill (when-let [e (find-el els sel)]
-                (swap! state update :elements
-                       (fn [es] (mapv #(if (= e %) (assoc % :value (:value op)) %) es))))
+                 (when-let [se (:state-effect e)] (swap! state update-in [:state :new-vm] merge se))
+                 (doseq [[id v] (:sets e)] (set-el state id :value v))
+                 (when-let [t (:text-set e)] (set-el state (:test-id e) :text t))
+                 (doseq [[id t] (:text-sets e)] (set-el state id :text t))
+                 (doseq [id (:selects e)] (set-el state id :selected true))
+                 (when-let [en (:enables e)] (set-el state en :enabled true))
+                 (when-let [sv (:set-value e)] (set-el state (:test-id e) :value sv)))
+        :fill (when-let [e (find-el els sel)] (set-el state (:test-id e) :value (:value op)))
         :type (do (swap! state update-in [:requests (keyword (:endpoint op)) :count] (fnil inc 0))
                   (when-let [e (find-el els sel)]
-                    (swap! state update :elements
-                           (fn [es]
-                             (mapv (fn [x]
-                                     (cond (= x e)
-                                           (assoc x :value (if (:clear op) (:text op)
-                                                             (str (:value e "") (:text op))))
-                                           (:enables-by x) (assoc x :enabled true)
-                                           :else x))
-                                   es)))))
-        :backend-emit (swap! state update-in [:state :new-vm] merge (:data op))
+                    (let [nv (if (:clear op) (:text op) (str (:value e "") (:text op)))]
+                      (set-el state (:test-id e) :value nv)
+                      (doseq [eb (filter :enables-by els)]
+                        (let [src-val (some (fn [x] (when (= (:test-id x) (:enables-by eb)) (:value x))) (:elements @state))]
+                          (when (or (nil? (:when-regex eb))
+                                    (re-find (re-pattern (:when-regex eb)) (str src-val "")))
+                            (set-el state (:test-id eb) :enabled true)))))))
+        :backend-emit (do (swap! state update-in [:state :new-vm] merge (:data op))
+                          (when-let [en (:enables op)] (set-el state en :enabled true)))
         :press (swap! state update :keys conj (:key op))
-        :hover (when-let [e (find-el els sel)]
-                 (swap! state update :hovered conj e))
-        :select (when-let [e (find-el els sel)]
-                  (swap! state update :elements
-                         (fn [es] (mapv #(if (= e %) (assoc % :value (:value op)) %) es))))
+        :hover (when-let [e (find-el els sel)] (swap! state update :hovered conj e))
+        :select (when-let [e (find-el els sel)] (set-el state (:test-id e) :value (:value op)))
         :resize (swap! state assoc :size [(:w op) (:h op)])
         :send-input (swap! state update :stdout str (:text op))
         :send-eof (swap! state assoc :exit-code 0)
         :spawn (swap! state assoc :pid 4242)
         :screenshot (swap! state assoc :shot (:screen @state))
-        :right-click (when-let [e (find-el els sel)]
-                       (swap! state update :right-clicked conj e))
+        :right-click (when-let [e (find-el els sel)] (swap! state update :right-clicked conj e))
         :key (do (swap! state update :keys conj {:key (:key op) :modifiers (:modifiers op)})
                  (when (= (:key op) "Tab")
                    (let [es (:elements @state) cur (:focused-el @state)
                          idx (when cur (.indexOf (vec es) cur))]
                      (swap! state assoc :focused-el
-                            (nth es (mod (if (:modifiers op) (dec (or idx 0)) (inc (or idx -1)))
-                                         (count es)))))))
-        :focus (when-let [e (find-el els sel)]
-                 (swap! state assoc :focused-el e))
+                            (nth es (mod (if (:modifiers op) (dec (or idx 0)) (inc (or idx -1))) (count es)))))))
+        :focus (when-let [e (find-el els sel)] (swap! state assoc :focused-el e))
         :wait (Thread/sleep (or (:ms op) 0))
         :scroll (swap! state update :scrolled conj (:delta-y op))
         :select-option (when-let [e (find-el els sel)]
-                         (swap! state update :elements
-                                (fn [es] (mapv #(if (= e %) (assoc % :value (:value op)) %) es))))
+                         (set-el state (:test-id e) :value (:value op))
+                         (doseq [[id v] (:sets e)] (set-el state id :value v)))
         (throw (ex-info (str "fake: unknown verb " verb) {:verb verb})))
       {:ok true}))
   (read [this ctx query]
@@ -115,10 +93,9 @@
         :attr (get (find-el els sel) (:attr query))
         :screen-line (nth (:screen @state) (:line query) nil)
         :region-text (let [[x y w h] (:region query)]
-                       (apply str
-                              (for [row (range y (+ y h))]
-                                (apply str (map (fn [c] (nth (nth (:screen @state) row) c \space))
-                                                (range x (+ x w)))))))
+                       (apply str (for [row (range y (+ y h))]
+                                    (apply str (map (fn [c] (nth (nth (:screen @state) row) c \space))
+                                                    (range x (+ x w)))))))
         :state (get-in @state (into [:state] (:path query)))
         :screenshot (do (spit (:path query) "\211PNG\r\n\032\n") {:shot (:path query)})
         :role (when-let [e (find-el els sel)] (:role e))
@@ -137,8 +114,8 @@
         :window-state (:window-state @state)
         :value-matches (when-let [e (find-el els sel)] (:value e))
         :state-path (get-in @state (into [:state] (:path query)))
-        :state-exists (some? (get-in @state (into [:state] (:path query))))
-        :state-absent (nil? (get-in @state (into [:state] (:path query))))
+        :state-exists (get-in @state (into [:state] (:path query)))
+        :state-absent (get-in @state (into [:state] (:path query)))
         :log-absent (not (boolean (re-find (re-pattern (:pattern query)) (:log @state ""))))
         :no-text-matches false
         :activedescendant (:activedesc @state)
