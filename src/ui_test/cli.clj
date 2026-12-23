@@ -99,6 +99,7 @@
     :cui (fn [_] (cui/->Cui (atom {})))
     :headless (fn [_] (headless/new-headless))
     :atspi (fn [case] (atspi/new-atspi (:argv case)))
+    :x11 (fn [case] (atspi/new-atspi (:argv case)))
     :cui-wasm (fn [case] (cui-wasm/new-cui-wasm (:argv case)))
     (throw (ex-info (str "adapter " kw " not wired yet") {:adapter kw}))))
 
