@@ -42,6 +42,13 @@
                   :no-raw-html-element :no-raw-html-element
                   :computed-style :computed-style :not-clipped :not-clipped
                   :bounds :bounds :window-state :window-state
+                  :value-matches :value-matches :state-path :state
+                  :state-exists :state-exists :state-absent :state-absent
+                  :log-absent :log-absent :no-text-matches :no-text-matches
+                  :activedescendant :activedescendant :expanded :expanded
+                  :checked :checked :live :live :modal :modal
+                  :backend-request-count :backend-request-count
+                  :visible-or-empty :visible-or-empty
                   (throw (ex-info (str "unknown expect " k) {:expect k}))))
         actual (p/read adapter ctx q)
         expected (:value step)]
@@ -70,6 +77,19 @@
       :computed-style (when (not= expected actual) (fail step expected actual))
       :bounds (when (not= expected actual) (fail step expected actual))
       :window-state (when (not= (:state step) actual) (fail step (:state step) actual))
+      :value-matches (when (not (re-find (re-pattern (:value-matches step)) (str actual))) (fail step (:value-matches step) actual))
+      :state-path (when (not= (:value step) actual) (fail step (:value step) actual))
+      :state-exists (when (nil? actual) (fail step true actual))
+      :state-absent (when (some? actual) (fail step nil actual))
+      :log-absent (when actual (fail step false actual))
+      :no-text-matches (when actual (fail step false actual))
+      :activedescendant (when (not= (:text step) actual) (fail step (:text step) actual))
+      :expanded (when (not= (:expanded step) actual) (fail step (:expanded step) actual))
+      :checked (when (not= (:checked step) actual) (fail step (:checked step) actual))
+      :live (when (not= (:live step) actual) (fail step (:live step) actual))
+      :modal (when (not= (:modal step) actual) (fail step (:modal step) actual))
+      :backend-request-count (when (not= (:count step) actual) (fail step (:count step) actual))
+      :visible-or-empty (when (not actual) (fail step true actual))
       (when (not= expected actual) (fail step expected actual)))))
 
 (defn expect-state

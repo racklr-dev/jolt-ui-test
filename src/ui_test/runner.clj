@@ -62,7 +62,8 @@ app warning emitted during the step also fails it (libpqq replay rule)."
    (let [els (or (:elements case)
                  (vec (distinct (keep (fn [s]
                                         (when-let [t (:target s)]
-                                          (assoc t :text (or (:text s) ""))))
+                                          (when (or (:test-id t) (:name t))
+                                            (assoc t :text (or (:text s) "")))))
                                       (:steps case)))))
          ctx (assoc (p/start adapter {:argv (:argv case) :size (:size case) :view (:view case)
                                        :elements els :setup (:setup case)

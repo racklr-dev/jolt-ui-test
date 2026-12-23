@@ -8,14 +8,17 @@
   "The v1 action verbs."
   #{:goto :click :fill :type :press :hover :select :resize :send-input
     :send-eof :spawn :screenshot :mouse-move :mouse-click :drag :scroll
-    :right-click :key :focus :wait :backend-emit})
+    :right-click :key :focus :wait :backend-emit :select-option})
 
 (def expect-set
   "The v1 expect keywords."
   #{:visible :hidden :text :value :attr :count :line :region :state
     :exit-code :stdout-contains :stderr-contains :screenshot :pixel-match
     :role :name :enabled :disabled :focused :selected :no-raw-widgets
-    :no-raw-html-element :computed-style :not-clipped :bounds :window-state})
+    :no-raw-html-element :computed-style :not-clipped :bounds :window-state
+    :value-matches :state-path :state-exists :state-absent :log-absent
+    :no-text-matches :activedescendant :expanded :checked :live :modal
+    :backend-request-count :visible-or-empty})
 
 (def wait-set
   "The v1 wait keywords."

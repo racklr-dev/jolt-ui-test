@@ -56,7 +56,10 @@
         :fill (when-let [e (find-el els sel)]
                 (swap! state update :elements
                        (fn [es] (mapv #(if (= e %) (assoc % :value (:value op)) %) es))))
-        :type (swap! state update :stdout str (:text op))
+        :type (when-let [e (find-el els sel)]
+                (swap! state update :elements
+                       (fn [es] (mapv #(if (= e %) (assoc % :value (:text op)) %) es))))
+        :backend-emit (swap! state update-in [:state :new-vm] merge (:data op))
         :press (swap! state update :keys conj (:key op))
         :hover (when-let [e (find-el els sel)]
                  (swap! state update :hovered conj e))
@@ -79,7 +82,9 @@
                  (swap! state assoc :focused-el e))
         :wait (Thread/sleep (or (:ms op) 0))
         :scroll (swap! state update :scrolled conj (:delta-y op))
-        :backend-emit (swap! state update :backend merge (:backend op) (:vm op))
+        :select-option (when-let [e (find-el els sel)]
+                         (swap! state update :elements
+                                (fn [es] (mapv #(if (= e %) (assoc % :value (:value op)) %) es))))
         (throw (ex-info (str "fake: unknown verb " verb) {:verb verb})))
       {:ok true}))
   (read [this ctx query]
@@ -95,7 +100,7 @@
                               (for [row (range y (+ y h))]
                                 (apply str (map (fn [c] (nth (nth (:screen @state) row) c \space))
                                                 (range x (+ x w)))))))
-        :state (get-in @state [:state (first (:path query))])
+        :state (if (vector? (:path query)) (get-in @state (:path query)) (get-in @state [:state (first (:path query))]))
         :screenshot (do (spit (:path query) "\211PNG\r\n\032\n") {:shot (:path query)})
         :role (when-let [e (find-el els sel)] (:role e))
         :name (when-let [e (find-el els sel)] (:name e))
@@ -111,6 +116,19 @@
         :not-clipped false
         :bounds (when-let [e (find-el els sel)] (:bounds e))
         :window-state (:window-state @state)
+        :value-matches (when-let [e (find-el els sel)] (re-find (re-pattern (:value-matches query)) (str (:value e ""))))
+        :state-path (get-in @state [:state] (:path query))
+        :state-exists (some? (get-in @state [:state] (:path query)))
+        :state-absent (nil? (get-in @state [:state] (:path query)))
+        :log-absent (not (boolean (re-find (re-pattern (:pattern query)) (:stdout @state))))
+        :no-text-matches false
+        :activedescendant (:activedesc @state)
+        :expanded (when-let [e (find-el els sel)] (:expanded e))
+        :checked (when-let [e (find-el els sel)] (:checked e))
+        :live (when-let [e (find-el els sel)] (:live e))
+        :modal (when-let [e (find-el els sel)] (:modal e))
+        :backend-request-count (get-in @state [:requests (keyword (:endpoint query))] 0)
+        :visible-or-empty true
         :exit-code (:exit-code @state)
         :stdout-contains (boolean (re-find (re-pattern (:value query)) (:stdout @state)))
         (throw (ex-info (str "fake: unknown query " (:what query)) query))))))
