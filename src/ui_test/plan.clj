@@ -7,12 +7,15 @@
 (def verb-set
   "The v1 action verbs."
   #{:goto :click :fill :type :press :hover :select :resize :send-input
-    :send-eof :spawn :screenshot :mouse-move :mouse-click :drag :scroll})
+    :send-eof :spawn :screenshot :mouse-move :mouse-click :drag :scroll
+    :right-click :key :focus :wait :backend-emit})
 
 (def expect-set
   "The v1 expect keywords."
   #{:visible :hidden :text :value :attr :count :line :region :state
-    :exit-code :stdout-contains :stderr-contains :screenshot :pixel-match})
+    :exit-code :stdout-contains :stderr-contains :screenshot :pixel-match
+    :role :name :enabled :disabled :focused :selected :no-raw-widgets
+    :no-raw-html-element :computed-style :not-clipped :bounds :window-state})
 
 (def wait-set
   "The v1 wait keywords."
@@ -45,6 +48,10 @@
      (when-not (wait-set (:wait step))
        (throw (ex-info (str "unknown wait " (:wait step) " at " path)
                        {:path (conj (vec path) :wait) :wait (:wait step)})))
+     (:wait-for step)
+     (when-not (expect-set (:wait-for step))
+       (throw (ex-info (str "unknown wait-for " (:wait-for step) " at " path)
+                       {:path (conj (vec path) :wait-for) :wait (:wait-for step)})))
      (:meta step)
      (when-not (meta-set (:meta step))
        (throw (ex-info (str "unknown meta " (:meta step) " at " path)

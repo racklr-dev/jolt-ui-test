@@ -43,7 +43,7 @@
            :elements (or (:elements ctx) [])
            :screen (or (:screen ctx) [])
            :stdout "" :exit-code nil :size (or (:size ctx) [80 24])
-           :url nil :state (or (:state ctx) {}))
+           :url nil :state (merge (or (:state ctx) {}) (:setup ctx)))
     ctx)
   (stop [this ctx] ctx)
   (perform [this ctx op]
@@ -51,7 +51,8 @@
       (case verb
         :goto (swap! state assoc :url (:url op))
         :click (when-let [e (find-el els sel)]
-                 (swap! state update :clicked conj e))
+                 (swap! state update :clicked conj e)
+                 (swap! state assoc :focused-el e))
         :fill (when-let [e (find-el els sel)]
                 (swap! state update :elements
                        (fn [es] (mapv #(if (= e %) (assoc % :value (:value op)) %) es))))
@@ -67,6 +68,18 @@
         :send-eof (swap! state assoc :exit-code 0)
         :spawn (swap! state assoc :pid 4242)
         :screenshot (swap! state assoc :shot (:screen @state))
+        :right-click (when-let [e (find-el els sel)]
+                       (swap! state update :right-clicked conj e))
+        :key (do (swap! state update :keys conj {:key (:key op) :modifiers (:modifiers op)})
+                 (when (= (:key op) "Tab")
+                   (let [es (:elements @state) cur (:focused-el @state)
+                         idx (when cur (.indexOf (vec es) cur))]
+                     (swap! state assoc :focused-el (nth es (mod (if (:modifiers op) (dec (or idx 0)) (inc (or idx -1))) (count es)))))))
+        :focus (when-let [e (find-el els sel)]
+                 (swap! state assoc :focused-el e))
+        :wait (Thread/sleep (or (:ms op) 0))
+        :scroll (swap! state update :scrolled conj (:delta-y op))
+        :backend-emit (swap! state update :backend merge (:backend op) (:vm op))
         (throw (ex-info (str "fake: unknown verb " verb) {:verb verb})))
       {:ok true}))
   (read [this ctx query]
@@ -84,6 +97,20 @@
                                                 (range x (+ x w)))))))
         :state (get-in @state [:state (first (:path query))])
         :screenshot (do (spit (:path query) "\211PNG\r\n\032\n") {:shot (:path query)})
+        :role (when-let [e (find-el els sel)] (:role e))
+        :name (when-let [e (find-el els sel)] (:name e))
+        :enabled (when-let [e (find-el els sel)] (:enabled e))
+        :disabled (when-let [e (find-el els sel)] (not (:enabled e true)))
+        :focused (when-let [e (find-el els sel)] (= e (:focused-el @state)))
+        :selected (when-let [e (find-el els sel)] (:selected e))
+        :no-raw-widgets false
+        :hidden nil
+        :visible (find-el els sel)
+        :no-raw-html-element false
+        :computed-style (when-let [e (find-el els sel)] (get-in e [:style (keyword (:property query))]))
+        :not-clipped false
+        :bounds (when-let [e (find-el els sel)] (:bounds e))
+        :window-state (:window-state @state)
         :exit-code (:exit-code @state)
         :stdout-contains (boolean (re-find (re-pattern (:value query)) (:stdout @state)))
         (throw (ex-info (str "fake: unknown query " (:what query)) query))))))

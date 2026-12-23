@@ -93,7 +93,7 @@
     (let [tree (current-tree ctx) sel (:target query)]
       (case (:what query)
         :state ((resolve-state (:view ctx)) (:path query))
-        :screenshot (when-let [path (or (:path query) (:value query))] (h/step! (:ui ctx) 6) (h/screenshot! (:ui ctx) path) path)
+        :screenshot (if-let [path (:path query)] (do (h/step! (:ui ctx) 6) (h/screenshot! (:ui ctx) path) path) (:shot @state))
         :pixel (h/pixel-at (:ui ctx) (:x query) (:y query))
         :visible (when-let [n (first (find-nodes tree sel))] (node-text n))
         :text (when-let [n (first (find-nodes tree sel))] (node-text n))

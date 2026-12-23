@@ -48,7 +48,7 @@
                    :size [rows cols])))))
   (stop [this ctx]
     (when-let [pr (:proc ctx)]
-      (try (.destroy pr) (catch Throwable _ nil)))
+      (try (.destroyForcibly pr) (catch Throwable _ nil)))
     (when-let [pair (:pty ctx)]
       (try (pty-io/close-pty! pair) (catch Throwable _ nil)))
     ctx)

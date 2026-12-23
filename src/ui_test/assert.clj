@@ -29,13 +29,19 @@
   (let [k (:expect step)
         q (assoc step :what
                 (case k
-                  :visible :text :hidden :text :text :text :value :value
+                  :visible :visible :hidden :hidden :text :text :value :value
                   :count :count :attr :attr :line :screen-line
                   :region :region-text :state :state :exit-code :exit-code
                   :stdout-contains :stdout-contains
                   :stderr-contains :stdout-contains
                   :screenshot :screenshot
                   :pixel-match :screenshot
+                  :role :role :name :name :enabled :enabled :disabled :disabled
+                  :focused :focused :selected :selected
+                  :no-raw-widgets :no-raw-widgets
+                  :no-raw-html-element :no-raw-html-element
+                  :computed-style :computed-style :not-clipped :not-clipped
+                  :bounds :bounds :window-state :window-state
                   (throw (ex-info (str "unknown expect " k) {:expect k}))))
         actual (p/read adapter ctx q)
         expected (:value step)]
@@ -50,6 +56,20 @@
         (when (pos? d) (fail step expected (str actual " differs in " d " pixels"))))
       :screenshot
       (when (and (some? expected) (not= expected actual)) (fail step expected actual))
+      :role (when (not= (:role step) actual) (fail step (:role step) actual))
+      :text (when (not= (:text step) actual) (fail step (:text step) actual))
+      :name (when (not= (:name step) actual) (fail step (:name step) actual))
+      :enabled (when (not= (get step :enabled true) actual) (fail step (get step :enabled true) actual))
+      :count (when (not= (:count step) actual) (fail step (:count step) actual))
+      :disabled (when (not actual) (fail step true actual))
+      :focused (when (not actual) (fail step true actual))
+      :selected (when (not actual) (fail step true actual))
+      :no-raw-widgets (when actual (fail step false actual))
+      :no-raw-html-element (when actual (fail step false actual))
+      :not-clipped (when actual (fail step false actual))
+      :computed-style (when (not= expected actual) (fail step expected actual))
+      :bounds (when (not= expected actual) (fail step expected actual))
+      :window-state (when (not= (:state step) actual) (fail step (:state step) actual))
       (when (not= expected actual) (fail step expected actual)))))
 
 (defn expect-state

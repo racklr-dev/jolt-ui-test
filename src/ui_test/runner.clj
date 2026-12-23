@@ -34,6 +34,9 @@ app warning emitted during the step also fails it (libpqq replay rule)."
                    (do (a/check adapter ctx step) :passed)
                    (:wait step)
                    (do (w/wait adapter ctx step) :passed)
+                   (:wait-for step)
+                   (do (w/wait-for (fn [] (let [v (p/read adapter ctx {:what (:wait-for step) :target (:target step)})]
+                                            (if (= (:wait-for step) :hidden) (nil? v) (some? v)))) step) :passed)
                    (:meta step)
                    (do (run-meta ctx step) :passed)
                    :else :skipped)
@@ -56,7 +59,9 @@ app warning emitted during the step also fails it (libpqq replay rule)."
   ([case adapter] (run-case case adapter nil))
   ([case adapter opts]
    (when-let [reset (:reset opts)] (reset))
-   (let [ctx (assoc (p/start adapter {:argv (:argv case) :size (:size case) :view (:view case)})
+   (let [ctx (assoc (p/start adapter {:argv (:argv case) :size (:size case) :view (:view case)
+                                       :elements (:elements case) :setup (:setup case)
+                                       :scale (:scale case)})
                     :warnings (atom [])
                     :strict-warnings? (:strict-warnings? opts))
          steps (mapv #(run-step adapter ctx %) (:steps case))

@@ -38,7 +38,8 @@ state without rendering."
 (def verb-set
   "The v1 verb set every adapter's :verbs must be a subset of."
   #{:goto :click :fill :type :press :hover :select :resize :send-input
-    :send-eof :spawn :screenshot})
+    :send-eof :spawn :screenshot :right-click :key :focus :wait :scroll
+    :backend-emit})
 
 (def selector-set
   "The v1 selector set every adapter's :selectors must be a subset of."
