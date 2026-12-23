@@ -110,6 +110,14 @@ def main():
             elif verb == "visible":
                 tgt = args.get(":target", args)
                 r = {"visible": find(tgt) is not None}
+            elif verb == "screenshot":
+                path = args[":path"]
+                from gi.repository import Gdk
+                scr = Gdk.Screen.get_default()
+                root = scr.get_root_window()
+                pb = Gdk.pixbuf_get_from_window(root, 0, 0, root.get_width(), root.get_height())
+                pb.savev(path, "png", [], [])
+                r = {"path": path}
             else:
                 raise RuntimeError("unknown verb " + verb)
         except Exception as e:

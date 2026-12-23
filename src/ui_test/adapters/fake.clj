@@ -83,6 +83,7 @@
                                 (apply str (map (fn [c] (nth (nth (:screen @state) row) c \space))
                                                 (range x (+ x w)))))))
         :state (get-in @state [:state (first (:path query))])
+        :screenshot (do (spit (:path query) "\211PNG\r\n\032\n") {:shot (:path query)})
         :exit-code (:exit-code @state)
         :stdout-contains (boolean (re-find (re-pattern (:value query)) (:stdout @state)))
         (throw (ex-info (str "fake: unknown query " (:what query)) query))))))

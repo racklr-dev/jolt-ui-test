@@ -11,27 +11,28 @@
   p/SurfaceAdapter
   (surface-id [this] :atspi)
   (capabilities [this]
-    {:verbs #{:click :fill :press}
+    {:verbs #{:click :fill :press :screenshot}
      :selectors #{:role :name :test-id}
-     :state? false :capture false})
+     :state? false :capture true :screenshot true})
   (start [this ctx] (assoc ctx :rpc (rpc/start (:argv this))))
   (stop [_ ctx] (when-let [r (:rpc ctx)] (rpc/close r)) ctx)
   (perform [this ctx op]
         (let [r (:rpc ctx) verb (:verb op) t (:target op)
-          f (rpc/call r :find {:role (:role t) :name (:name t) :test-id (:test-id t)})]
+          f (rpc/call r :find {:role (:role t) :name (or (:name t) (:label t)) :test-id (:test-id t)})]
       (when-not (:found f)
         (throw (ex-info (str "atspi: no accessible for " t) {:verb verb :target t})))
       (case verb
         :click (do (rpc/call r :invoke {:handle (:handle f) :action 0}) (Thread/sleep 300))
         :fill (rpc/call r :invoke {:handle (:handle f) :action 3 :text (or (:text op) (:value op))})
         :press (rpc/call r :invoke {:handle (:handle f) :action 1})
+        :screenshot (rpc/call r :screenshot {:path (:path op)})
         (throw (ex-info (str "atspi: unknown verb " verb) {:verb verb})))
       {:ok true}))
   (read [this ctx q]
     (let [r (:rpc ctx) t (:target q)]
       (if (= (:what q) :visible)
         {:visible (:visible (rpc/call r :visible {:target t}))}
-        (let [f (rpc/call r :find {:role (:role t) :name (:name t) :test-id (:test-id t)})]
+        (let [f (rpc/call r :find {:role (:role t) :name (or (:name t) (:label t)) :test-id (:test-id t)})]
           (when-not (:found f)
             (throw (ex-info (str "atspi: no accessible for " t) q)))
           (case (:what q)
@@ -43,5 +44,5 @@
 
 (defn new-atspi
   "Fresh AT-SPI adapter; argv defaults to the pyatspi driver."
-  ([] (new-atspi ["python3" "drivers/atspi_driver.py"]))
-  ([argv] (->Atspi (or argv ["python3" "drivers/atspi_driver.py"]))))
+  ([] (new-atspi ["bash" "drivers/atspi_driver.sh"]))
+  ([argv] (->Atspi (or argv ["bash" "drivers/atspi_driver.sh"]))))
