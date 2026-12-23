@@ -59,8 +59,13 @@ app warning emitted during the step also fails it (libpqq replay rule)."
   ([case adapter] (run-case case adapter nil))
   ([case adapter opts]
    (when-let [reset (:reset opts)] (reset))
-   (let [ctx (assoc (p/start adapter {:argv (:argv case) :size (:size case) :view (:view case)
-                                       :elements (:elements case) :setup (:setup case)
+   (let [els (or (:elements case)
+                 (vec (distinct (keep (fn [s]
+                                        (when-let [t (:target s)]
+                                          (assoc t :text (or (:text s) ""))))
+                                      (:steps case)))))
+         ctx (assoc (p/start adapter {:argv (:argv case) :size (:size case) :view (:view case)
+                                       :elements els :setup (:setup case)
                                        :scale (:scale case)})
                     :warnings (atom [])
                     :strict-warnings? (:strict-warnings? opts))

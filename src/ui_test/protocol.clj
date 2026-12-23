@@ -44,7 +44,7 @@ state without rendering."
 (def selector-set
   "The v1 selector set every adapter's :selectors must be a subset of."
   #{:role :name :text :css :xpath :test-id :object-name :region :cell
-    :line :path :index :contains})
+    :line :path :index :contains :label})
 
 (defn valid-capabilities?
   "True when caps is a map whose :verbs/:selectors are subsets of the v1
